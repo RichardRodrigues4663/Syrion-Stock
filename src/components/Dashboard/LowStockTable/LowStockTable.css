@@ -1,0 +1,53 @@
+.low-stock-table__product {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.low-stock-table__name {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.low-stock-table__sku {
+  font-family: var(--sy-font-mono);
+  font-size: 10px;
+  color: var(--sy-text-soft);
+}
+
+.low-stock-table__stock {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-weight: 600;
+}
+
+.low-stock-table__stock small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--sy-text-soft);
+}
+
+.low-stock-table__minimum {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--sy-text-soft);
+}
+
+.low-stock-table__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--sy-border);
+}
+
+.low-stock-table__link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sy-brand-strong);
+}
+
+.low-stock-table__link:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,61 @@
+.sy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.sy-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sy-badge--neutral {
+  background: var(--sy-surface-soft);
+  border-color: var(--sy-border);
+  color: var(--sy-text-muted);
+}
+
+.sy-badge--primary {
+  background: var(--sy-brand-soft);
+  border-color: var(--sy-brand-border);
+  color: var(--sy-brand-strong);
+}
+
+.sy-badge--success {
+  background: var(--sy-success-soft);
+  border-color: #c8ecd8;
+  color: #0b7a3d;
+}
+
+.sy-badge--warning {
+  background: var(--sy-warning-soft);
+  border-color: #f3dfb2;
+  color: #946013;
+}
+
+.sy-badge--danger {
+  background: var(--sy-danger-soft);
+  border-color: #f8d4d4;
+  color: #bb2d2d;
+}
+
+.sy-badge--info {
+  background: var(--sy-info-soft);
+  border-color: #cdeef7;
+  color: #0a6d84;
+}
+
+.sy-badge--violet {
+  background: var(--sy-violet-soft);
+  border-color: #ddd8ff;
+  color: #5042c4;
+}

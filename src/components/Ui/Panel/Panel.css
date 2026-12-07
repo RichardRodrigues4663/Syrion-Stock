@@ -1,0 +1,17 @@
+.sy-panel {
+  min-width: 0;
+  box-shadow: var(--sy-shadow-sm);
+}
+
+.sy-panel > .card-header {
+  border-bottom: 0;
+  padding: 18px 20px 0;
+}
+
+.sy-panel > .card-body {
+  padding: 18px 20px 20px;
+}
+
+.sy-panel > .card-body.sy-panel__body--flush {
+  padding: 14px 0 0;
+}

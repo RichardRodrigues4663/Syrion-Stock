@@ -1,0 +1,82 @@
+.message-input__form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--sy-border-strong);
+  border-radius: 13px;
+  background: var(--sy-surface);
+  transition: border-color var(--sy-transition), box-shadow var(--sy-transition);
+}
+
+.message-input__form:focus-within {
+  border-color: var(--sy-brand);
+  box-shadow: 0 0 0 3px var(--sy-brand-soft);
+}
+
+.message-input__field {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  min-height: 34px;
+  padding: 7px 8px;
+  border: 0;
+  background: transparent;
+  resize: none;
+  font-family: var(--sy-font);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sy-text);
+}
+
+.message-input__field:focus {
+  outline: none;
+}
+
+.message-input__field::placeholder {
+  color: var(--sy-text-soft);
+}
+
+.message-input__send,
+.message-input__stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--sy-brand);
+  cursor: pointer;
+  transition: background var(--sy-transition), opacity var(--sy-transition);
+}
+
+.message-input__send:hover:not(:disabled) {
+  background: var(--sy-brand-strong);
+}
+
+.message-input__send:disabled {
+  background: var(--sy-border-strong);
+  cursor: not-allowed;
+}
+
+.message-input__stop {
+  background: var(--sy-ink);
+}
+
+.message-input__stop span {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.message-input__hint {
+  margin-top: 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--sy-text-soft);
+  text-align: center;
+}

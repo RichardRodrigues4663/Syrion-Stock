@@ -1,0 +1,70 @@
+.category-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.category-chart__canvas {
+  position: relative;
+  height: 168px;
+}
+
+.category-chart__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.category-chart__center span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sy-text-soft);
+}
+
+.category-chart__center strong {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.category-chart__legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.category-chart__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.category-chart__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.category-chart__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--sy-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-chart__value {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--sy-text);
+}

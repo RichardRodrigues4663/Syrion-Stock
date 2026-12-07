@@ -1,0 +1,27 @@
+.sy-modal {
+  padding: 24px 12px;
+  background: rgba(11, 20, 36, 0.55);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+}
+
+.sy-modal .modal-content {
+  border-radius: var(--sy-radius-lg);
+  box-shadow: var(--sy-shadow-lg);
+}
+
+.sy-modal .modal-footer > * {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .sy-modal {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .sy-modal .modal-dialog {
+    width: 100%;
+    margin: 0;
+  }
+}

@@ -1,0 +1,27 @@
+.category-form__swatch {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--sy-brand);
+}
+
+.category-form__swatch--amber {
+  background: #e5a33c;
+}
+
+.category-form__swatch--teal {
+  background: #0e9aa8;
+}
+
+.category-form__swatch--violet {
+  background: #7c6cf2;
+}
+
+.category-form__swatch--green {
+  background: #22a35c;
+}
+
+.category-form__swatch--slate {
+  background: #64748b;
+}

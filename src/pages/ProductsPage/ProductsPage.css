@@ -1,0 +1,46 @@
+.products-page__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.products-page__cell--right {
+  align-items: flex-end;
+}
+
+.products-page__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.products-page__sku {
+  font-size: 10.5px;
+  color: var(--sy-text-soft);
+}
+
+.products-page__price {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.products-page__stock {
+  display: grid;
+  gap: 6px;
+  min-width: 130px;
+  max-width: 170px;
+}
+
+@media (max-width: 720px) {
+  .products-page .input-group {
+    width: 100%;
+  }
+
+  .products-page .form-select {
+    flex: 1;
+  }
+
+  .products-page .ms-auto {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+}

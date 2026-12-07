@@ -1,0 +1,16 @@
+.sy-progress {
+  min-width: 90px;
+}
+
+.sy-progress .progress {
+  height: 7px;
+  border: 1px solid var(--sy-border);
+  border-radius: 999px;
+  background: var(--sy-surface-soft);
+  overflow: hidden;
+}
+
+.sy-progress .progress-bar {
+  border-radius: 999px;
+  transition: width 240ms ease;
+}

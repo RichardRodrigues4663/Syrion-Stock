@@ -1,0 +1,33 @@
+.replenishment-page__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.replenishment-page__cell--right {
+  align-items: flex-end;
+}
+
+.replenishment-page__name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.replenishment-page__sku {
+  font-size: 10px;
+  color: var(--sy-text-soft);
+}
+
+.replenishment-page__coverage {
+  display: grid;
+  gap: 6px;
+  min-width: 130px;
+  max-width: 170px;
+  font-size: 11px;
+  color: var(--sy-text-muted);
+}
+
+.replenishment-page__suggestion {
+  font-size: 12px;
+  font-weight: 700;
+}

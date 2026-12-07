@@ -1,0 +1,43 @@
+.stat-card {
+  box-shadow: var(--sy-shadow-sm);
+}
+
+.stat-card .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stat-card__icon {
+  width: 32px;
+  height: 32px;
+  background: var(--sy-brand-soft);
+  color: var(--sy-brand-strong);
+}
+
+.stat-card__value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.stat-card--success .stat-card__icon {
+  background: var(--sy-success-soft);
+  color: var(--sy-success);
+}
+
+.stat-card--warning .stat-card__icon {
+  background: var(--sy-warning-soft);
+  color: var(--sy-warning);
+}
+
+.stat-card--danger .stat-card__icon {
+  background: var(--sy-danger-soft);
+  color: var(--sy-danger);
+}
+
+.stat-card--violet .stat-card__icon {
+  background: var(--sy-violet-soft);
+  color: var(--sy-violet);
+}

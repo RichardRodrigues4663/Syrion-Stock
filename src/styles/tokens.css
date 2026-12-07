@@ -1,0 +1,95 @@
+:root {
+  /* Tipografia */
+  --sy-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sy-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Superfícies */
+  --sy-bg: #f4f6fb;
+  --sy-surface: #ffffff;
+  --sy-surface-soft: #f8fafc;
+  --sy-border: #e4e9f2;
+  --sy-border-strong: #cfd8e6;
+
+  /* Texto */
+  --sy-text: #0f1a2b;
+  --sy-text-muted: #64748b;
+  --sy-text-soft: #8a97ab;
+
+  /* Marca */
+  --sy-brand: #2f66f4;
+  --sy-brand-strong: #1c4fd8;
+  --sy-brand-soft: #eef4ff;
+  --sy-brand-border: #d5e3ff;
+  --sy-ink: #0b1424;
+  --sy-ink-soft: #13203a;
+
+  /* Semânticas */
+  --sy-success: #12a150;
+  --sy-success-soft: #eafaf1;
+  --sy-warning: #b7791f;
+  --sy-warning-soft: #fff8e6;
+  --sy-danger: #d93b3b;
+  --sy-danger-soft: #fff1f1;
+  --sy-info: #0e8aa8;
+  --sy-info-soft: #ecfbff;
+  --sy-violet: #6d5bf0;
+  --sy-violet-soft: #f2f0ff;
+
+  /* Formatos */
+  --sy-radius-sm: 8px;
+  --sy-radius: 12px;
+  --sy-radius-lg: 18px;
+  --sy-shadow-sm: 0 1px 2px rgba(15, 26, 43, 0.06);
+  --sy-shadow: 0 16px 40px -24px rgba(15, 26, 43, 0.28);
+  --sy-shadow-lg: 0 28px 70px -28px rgba(15, 26, 43, 0.38);
+  --sy-transition: 180ms ease;
+
+  /* Layout */
+  --sy-sidebar-width: 264px;
+  --sy-topbar-height: 68px;
+  --sy-assistant-width: 424px;
+
+  /* ------------------------------------------------------------------ */
+  /* Bootstrap: tema derivado da identidade SYRION                      */
+  /* ------------------------------------------------------------------ */
+  --bs-font-sans-serif: var(--sy-font);
+  --bs-font-monospace: var(--sy-font-mono);
+  --bs-body-font-family: var(--sy-font);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-line-height: 1.5;
+  --bs-body-color: var(--sy-text);
+  --bs-body-bg: var(--sy-bg);
+  --bs-body-color-rgb: 15, 26, 43;
+  --bs-secondary-color: var(--sy-text-muted);
+  --bs-secondary-color-rgb: 100, 116, 139;
+  --bs-tertiary-bg: var(--sy-surface-soft);
+  --bs-border-color: var(--sy-border);
+  --bs-border-color-translucent: rgba(15, 26, 43, 0.08);
+  --bs-border-radius: 10px;
+  --bs-border-radius-sm: var(--sy-radius-sm);
+  --bs-border-radius-lg: var(--sy-radius);
+  --bs-border-radius-xl: var(--sy-radius-lg);
+
+  --bs-primary: var(--sy-brand);
+  --bs-primary-rgb: 47, 102, 244;
+  --bs-secondary: var(--sy-text-muted);
+  --bs-secondary-rgb: 100, 116, 139;
+  --bs-success: var(--sy-success);
+  --bs-success-rgb: 18, 161, 80;
+  --bs-warning: var(--sy-warning);
+  --bs-warning-rgb: 183, 121, 31;
+  --bs-danger: var(--sy-danger);
+  --bs-danger-rgb: 217, 59, 59;
+  --bs-info: var(--sy-info);
+  --bs-info-rgb: 14, 138, 168;
+  --bs-light: var(--sy-surface-soft);
+  --bs-light-rgb: 248, 250, 252;
+  --bs-dark: var(--sy-ink);
+  --bs-dark-rgb: 11, 20, 36;
+
+  --bs-link-color: var(--sy-brand);
+  --bs-link-color-rgb: 47, 102, 244;
+  --bs-link-hover-color: var(--sy-brand-strong);
+  --bs-link-hover-color-rgb: 28, 79, 216;
+  --bs-focus-ring-color: rgba(47, 102, 244, 0.25);
+}

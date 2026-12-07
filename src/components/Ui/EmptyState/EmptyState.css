@@ -1,0 +1,12 @@
+.empty-state {
+  padding: 40px 24px;
+}
+
+.empty-state__icon {
+  width: 46px;
+  height: 46px;
+}
+
+.empty-state p {
+  max-width: 340px;
+}

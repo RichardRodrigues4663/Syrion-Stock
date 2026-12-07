@@ -1,0 +1,11 @@
+.sy-search {
+  min-width: 220px;
+}
+
+.sy-search .input-group-text {
+  border-color: var(--sy-border-strong);
+}
+
+.sy-search .form-control::-webkit-search-cancel-button {
+  display: none;
+}

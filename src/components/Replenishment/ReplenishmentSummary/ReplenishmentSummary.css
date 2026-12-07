@@ -1,0 +1,109 @@
+.replenishment-summary {
+  position: sticky;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: linear-gradient(165deg, #ffffff, #f7f9ff);
+  border: 1px solid var(--sy-border);
+  border-radius: var(--sy-radius-lg);
+  box-shadow: var(--sy-shadow-sm);
+}
+
+.replenishment-summary__header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.replenishment-summary__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--sy-brand-soft);
+  color: var(--sy-brand-strong);
+}
+
+.replenishment-summary__eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sy-text-soft);
+}
+
+.replenishment-summary__title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.replenishment-summary__metrics {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--sy-border);
+  border-radius: 12px;
+  background: var(--sy-surface);
+}
+
+.replenishment-summary__metrics > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--sy-text-muted);
+}
+
+.replenishment-summary__metrics strong {
+  font-size: 13px;
+  color: var(--sy-text);
+}
+
+.replenishment-summary__total {
+  padding-top: 8px;
+  border-top: 1px dashed var(--sy-border);
+}
+
+.replenishment-summary__total strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.replenishment-summary__hint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--sy-text-soft);
+}
+
+.replenishment-summary__request {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--sy-success-soft);
+  border: 1px solid #c8ecd8;
+}
+
+.replenishment-summary__request-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0b7a3d;
+}
+
+.replenishment-summary__request-text {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #2f6a4a;
+}
+
+@media (max-width: 1080px) {
+  .replenishment-summary {
+    position: static;
+  }
+}

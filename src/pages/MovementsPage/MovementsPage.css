@@ -1,0 +1,76 @@
+.movements-page__summary-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.movements-page .nav-pills .nav-link {
+  padding: 6px 10px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sy-text-muted);
+}
+
+.movements-page .nav-pills .nav-link:hover {
+  color: var(--sy-text);
+}
+
+.movements-page .nav-pills .nav-link.active {
+  background: var(--sy-surface);
+  color: var(--sy-brand-strong);
+  box-shadow: var(--sy-shadow-sm);
+}
+
+.movements-page .nav-pills .nav-link .badge {
+  font-size: 9.5px;
+  padding: 1px 5px;
+}
+
+.movements-page .nav-pills .nav-link.active .badge {
+  background: var(--sy-brand-soft) !important;
+  color: var(--sy-brand-strong) !important;
+}
+
+.movements-page__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.movements-page__name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.movements-page__sku {
+  font-size: 10px;
+  color: var(--sy-text-soft);
+}
+
+.movements-page__quantity {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sy-text-muted);
+}
+
+.movements-page__quantity--success {
+  color: #0b7a3d;
+}
+
+.movements-page__quantity--danger {
+  color: #bb2d2d;
+}
+
+.movements-page__quantity--info {
+  color: #0a6d84;
+}
+
+@media (max-width: 860px) {
+  .movements-page .nav {
+    overflow-x: auto;
+  }
+
+  .movements-page .input-group {
+    width: 100%;
+  }
+}
