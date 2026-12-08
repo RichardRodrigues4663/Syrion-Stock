@@ -125,8 +125,8 @@ function ProductBlock({ block }) {
     <div className="response-product">
       <div className="response-product__head">
         <div>
-          <p className="response-product__name">{product.name}</p>
-          <p className="response-product__sku">{product.sku}</p>
+          <p className="response-product__name">{product.nome}</p>
+          <p className="response-product__sku">{product.SKU}</p>
         </div>
         <span
           className={`response-product__status response-product__status--${
@@ -139,28 +139,28 @@ function ProductBlock({ block }) {
       <div className="response-product__grid">
         <div>
           <span>Categoria</span>
-          <strong>{product.category}</strong>
+          <strong>{product.categoria}</strong>
         </div>
         <div>
           <span>Estoque</span>
           <strong>
-            {product.stock} {product.unit}
+            {product.EstoqueAtual} {product.unidade}
           </strong>
         </div>
         <div>
           <span>Mínimo</span>
           <strong>
-            {product.minimum} {product.unit}
+            {product.EstoqueMin} {product.unidade}
           </strong>
         </div>
         <div>
           <span>Preço de venda</span>
-          <strong>{formatCurrency(product.salePrice)}</strong>
+          <strong>{formatCurrency(product.PrecoVenda)}</strong>
         </div>
       </div>
       <div className="response-product__footer">
         <span>Valor em estoque (custo)</span>
-        <strong>{formatCurrency(product.value)}</strong>
+        <strong>{formatCurrency(product.valor)}</strong>
       </div>
     </div>
   )

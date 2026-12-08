@@ -5,36 +5,47 @@ import Modal from '../../Ui/Modal/Modal'
 
 const UNIT_OPTIONS = ['UN', 'CX', 'KG', 'L', 'PCT']
 
-function buildInitialState(product, categories) {
-  if (product) {
-    return {
-      name: product.name,
-      sku: product.sku,
-      categoryId: product.categoryId,
-      unit: product.unit,
-      costPrice: String(product.costPrice),
-      salePrice: String(product.salePrice),
-      stock: String(product.stock),
-      minStock: String(product.minStock),
-      location: product.location ?? '',
-    }
-  }
+const EMPTY_FORM = {
+  nome: '',
+  SKU: '',
+  categoria: '',
+  unidade: 'UN',
+  localizacao: '',
+  cstUnit: '',
+  PrecoVenda: '',
+  EstoqueAtual: '',
+  EstoqueMin: '',
+}
+
+function buildInitialState(product) {
+  if (!product) return { ...EMPTY_FORM }
 
   return {
-    name: '',
-    sku: '',
-    categoryId: categories[0]?.id ?? '',
-    unit: 'UN',
-    costPrice: '',
-    salePrice: '',
-    stock: '',
-    minStock: '',
-    location: '',
+    nome: product.nome ?? '',
+    SKU: product.SKU ?? '',
+    categoria: product.categoria ?? '',
+    unidade: product.unidade ?? 'UN',
+    localizacao: product.localizacao ?? '',
+    cstUnit: product.cstUnit ?? '',
+    PrecoVenda: product.PrecoVenda ?? '',
+    EstoqueAtual: product.EstoqueAtual ?? '',
+    EstoqueMin: product.EstoqueMin ?? '',
   }
 }
 
-export default function ProductFormModal({ product, categories, onClose, onSubmit }) {
-  const [form, setForm] = useState(() => buildInitialState(product, categories))
+function parseNumber(value) {
+  return value === '' || value === null || value === undefined ? Number.NaN : Number(value)
+}
+
+export default function ProductFormModal({
+  product,
+  categories,
+  onClose,
+  onSubmit,
+  saving = false,
+  submitError = '',
+}) {
+  const [form, setForm] = useState(() => buildInitialState(product))
   const [errors, setErrors] = useState({})
 
   const update = (field) => (event) => {
@@ -47,26 +58,26 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
   const validate = () => {
     const next = {}
 
-    if (!form.name.trim()) next.name = 'Informe o nome do produto.'
-    if (!form.sku.trim()) next.sku = 'Informe o SKU.'
-    if (!form.categoryId) next.categoryId = 'Selecione uma categoria.'
+    if (!form.nome.trim()) next.nome = 'Informe o nome do produto.'
+    if (!form.SKU.trim()) next.SKU = 'Informe o SKU.'
+    if (!form.categoria.trim()) next.categoria = 'Informe a categoria.'
 
-    const costPrice = Number(form.costPrice)
-    const salePrice = Number(form.salePrice)
-    const stock = Number(form.stock)
-    const minStock = Number(form.minStock)
+    const cstUnit = parseNumber(form.cstUnit)
+    const PrecoVenda = parseNumber(form.PrecoVenda)
+    const EstoqueAtual = form.EstoqueAtual === '' ? 0 : parseNumber(form.EstoqueAtual)
+    const EstoqueMin = form.EstoqueMin === '' ? 0 : parseNumber(form.EstoqueMin)
 
-    if (form.costPrice === '' || Number.isNaN(costPrice) || costPrice < 0) {
-      next.costPrice = 'Informe um custo válido.'
+    if (Number.isNaN(cstUnit) || cstUnit < 0) {
+      next.cstUnit = 'Informe um custo unitário válido.'
     }
-    if (form.salePrice === '' || Number.isNaN(salePrice) || salePrice < 0) {
-      next.salePrice = 'Informe um preço de venda válido.'
+    if (Number.isNaN(PrecoVenda) || PrecoVenda < 0) {
+      next.PrecoVenda = 'Informe um preço de venda válido.'
     }
-    if (form.stock === '' || Number.isNaN(stock) || stock < 0) {
-      next.stock = 'Informe o estoque atual.'
+    if (Number.isNaN(EstoqueAtual) || EstoqueAtual < 0) {
+      next.EstoqueAtual = 'Informe o estoque atual.'
     }
-    if (form.minStock === '' || Number.isNaN(minStock) || minStock < 0) {
-      next.minStock = 'Informe o estoque mínimo.'
+    if (Number.isNaN(EstoqueMin) || EstoqueMin < 0) {
+      next.EstoqueMin = 'Informe o estoque mínimo.'
     }
 
     return next
@@ -80,17 +91,19 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
     if (Object.keys(nextErrors).length > 0) return
 
     onSubmit({
-      name: form.name.trim(),
-      sku: form.sku.trim().toUpperCase(),
-      categoryId: form.categoryId,
-      unit: form.unit,
-      costPrice: Number(form.costPrice),
-      salePrice: Number(form.salePrice),
-      stock: Number(form.stock),
-      minStock: Number(form.minStock),
-      location: form.location.trim(),
+      nome: form.nome.trim(),
+      SKU: form.SKU.trim().toUpperCase(),
+      categoria: form.categoria.trim(),
+      unidade: form.unidade,
+      localizacao: form.localizacao.trim(),
+      cstUnit: Number(form.cstUnit),
+      PrecoVenda: Number(form.PrecoVenda),
+      EstoqueAtual: form.EstoqueAtual === '' ? 0 : Number(form.EstoqueAtual),
+      EstoqueMin: form.EstoqueMin === '' ? 0 : Number(form.EstoqueMin),
     })
   }
+
+  const categoryOptions = categories.map((category) => category.name)
 
   return (
     <Modal
@@ -104,57 +117,76 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
-          <Button type="submit" form="product-form">
-            {product ? 'Salvar alterações' : 'Cadastrar produto'}
+          <Button type="submit" form="product-form" disabled={saving}>
+            {saving ? 'Salvando...' : product ? 'Salvar alterações' : 'Cadastrar produto'}
           </Button>
         </>
       }
     >
       <form id="product-form" className="row g-3" onSubmit={handleSubmit} noValidate>
+        {submitError ? (
+          <div className="col-12">
+            <div className="alert alert-danger mb-0" role="alert">
+              {submitError}
+            </div>
+          </div>
+        ) : null}
+
         <div className="col-12">
-          <Field label="Nome do produto" htmlFor="product-name" error={errors.name}>
+          <Field label="Nome do produto" htmlFor="product-name" error={errors.nome}>
             <input
               id="product-name"
-              className={fieldClass('name')}
-              value={form.name}
-              onChange={update('name')}
+              className={fieldClass('nome')}
+              value={form.nome}
+              onChange={update('nome')}
               placeholder="Ex.: Café Torrado 500g"
-              aria-invalid={Boolean(errors.name)}
+              aria-invalid={Boolean(errors.nome)}
             />
           </Field>
         </div>
 
         <div className="col-md-6">
-          <Field label="SKU" htmlFor="product-sku" error={errors.sku} hint="Identificador único do item.">
+          <Field
+            label="SKU"
+            htmlFor="product-sku"
+            error={errors.SKU}
+            hint="Identificador único do item."
+          >
             <input
               id="product-sku"
-              className={fieldClass('sku')}
-              value={form.sku}
-              onChange={update('sku')}
+              className={fieldClass('SKU')}
+              value={form.SKU}
+              onChange={update('SKU')}
               placeholder="Ex.: CAF-500-003"
-              aria-invalid={Boolean(errors.sku)}
+              aria-invalid={Boolean(errors.SKU)}
             />
           </Field>
         </div>
 
         <div className="col-md-6">
-          <Field label="Categoria" htmlFor="product-category" error={errors.categoryId}>
-            <select
+          <Field
+            label="Categoria"
+            htmlFor="product-category"
+            error={errors.categoria}
+            hint="O backend guarda a categoria como texto livre."
+          >
+            <input
               id="product-category"
-              className={fieldClass('categoryId', 'form-select')}
-              value={form.categoryId}
-              onChange={update('categoryId')}
-              aria-invalid={Boolean(errors.categoryId)}
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
+              className={fieldClass('categoria')}
+              list="product-category-options"
+              value={form.categoria}
+              onChange={update('categoria')}
+              placeholder="Ex.: Bebidas"
+              aria-invalid={Boolean(errors.categoria)}
+            />
+            <datalist id="product-category-options">
+              {categoryOptions.map((name) => (
+                <option key={name} value={name} />
               ))}
-            </select>
+            </datalist>
           </Field>
         </div>
 
@@ -163,8 +195,8 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
             <select
               id="product-unit"
               className="form-select"
-              value={form.unit}
-              onChange={update('unit')}
+              value={form.unidade}
+              onChange={update('unidade')}
             >
               {UNIT_OPTIONS.map((unit) => (
                 <option key={unit} value={unit}>
@@ -180,54 +212,54 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
             <input
               id="product-location"
               className="form-control"
-              value={form.location}
-              onChange={update('location')}
+              value={form.localizacao}
+              onChange={update('localizacao')}
               placeholder="Ex.: A1-01"
             />
           </Field>
         </div>
 
         <div className="col-md-6">
-          <Field label="Custo unitário (R$)" htmlFor="product-cost" error={errors.costPrice}>
+          <Field label="Custo unitário (R$)" htmlFor="product-cost" error={errors.cstUnit}>
             <input
               id="product-cost"
               type="number"
               min="0"
               step="0.01"
-              className={fieldClass('costPrice')}
-              value={form.costPrice}
-              onChange={update('costPrice')}
-              aria-invalid={Boolean(errors.costPrice)}
+              className={fieldClass('cstUnit')}
+              value={form.cstUnit}
+              onChange={update('cstUnit')}
+              aria-invalid={Boolean(errors.cstUnit)}
             />
           </Field>
         </div>
 
         <div className="col-md-6">
-          <Field label="Preço de venda (R$)" htmlFor="product-price" error={errors.salePrice}>
+          <Field label="Preço de venda (R$)" htmlFor="product-price" error={errors.PrecoVenda}>
             <input
               id="product-price"
               type="number"
               min="0"
               step="0.01"
-              className={fieldClass('salePrice')}
-              value={form.salePrice}
-              onChange={update('salePrice')}
-              aria-invalid={Boolean(errors.salePrice)}
+              className={fieldClass('PrecoVenda')}
+              value={form.PrecoVenda}
+              onChange={update('PrecoVenda')}
+              aria-invalid={Boolean(errors.PrecoVenda)}
             />
           </Field>
         </div>
 
         <div className="col-md-6">
-          <Field label="Estoque atual" htmlFor="product-stock" error={errors.stock}>
+          <Field label="Estoque atual" htmlFor="product-stock" error={errors.EstoqueAtual}>
             <input
               id="product-stock"
               type="number"
               min="0"
               step="1"
-              className={fieldClass('stock')}
-              value={form.stock}
-              onChange={update('stock')}
-              aria-invalid={Boolean(errors.stock)}
+              className={fieldClass('EstoqueAtual')}
+              value={form.EstoqueAtual}
+              onChange={update('EstoqueAtual')}
+              aria-invalid={Boolean(errors.EstoqueAtual)}
             />
           </Field>
         </div>
@@ -236,7 +268,7 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
           <Field
             label="Estoque mínimo"
             htmlFor="product-min"
-            error={errors.minStock}
+            error={errors.EstoqueMin}
             hint="Ponto de reposição do produto."
           >
             <input
@@ -244,10 +276,10 @@ export default function ProductFormModal({ product, categories, onClose, onSubmi
               type="number"
               min="0"
               step="1"
-              className={fieldClass('minStock')}
-              value={form.minStock}
-              onChange={update('minStock')}
-              aria-invalid={Boolean(errors.minStock)}
+              className={fieldClass('EstoqueMin')}
+              value={form.EstoqueMin}
+              onChange={update('EstoqueMin')}
+              aria-invalid={Boolean(errors.EstoqueMin)}
             />
           </Field>
         </div>

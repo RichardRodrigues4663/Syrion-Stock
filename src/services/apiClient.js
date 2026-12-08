@@ -1,11 +1,15 @@
 /**
  * Cliente HTTP central do SYRION Stock.
  *
- * A API ainda não existe. O arquivo já concentra configuração de base URL,
- * serialização, erros e cancelamento para que as integrações futuras não
- * espalhem `fetch` pelos componentes.
+ * Concentra a base URL, a serialização, o cancelamento e a leitura do contrato
+ * de erro do backend Express. Os controllers respondem erros como
+ * `{ mensagem }` ou `{ erro }`, por isso os dois campos são interpretados.
  */
-export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+export const DEFAULT_API_BASE_URL = 'http://localhost:3000'
+
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ?? DEFAULT_API_BASE_URL
+).replace(/\/+$/, '')
 
 export class ApiError extends Error {
   constructor(message, { status = 0, payload = null } = {}) {
@@ -24,12 +28,25 @@ async function readResponseBody(response) {
     return response.json().catch(() => null)
   }
 
+  // Uma resposta HTML quase sempre indica base URL errada: o servidor de
+  // desenvolvimento devolve o index.html no lugar do JSON da API.
+  if (contentType.includes('text/html')) return null
+
   return response.text().catch(() => null)
 }
 
 function resolveUrl(path) {
   if (/^https?:\/\//i.test(path)) return path
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+function extractErrorMessage(payload, fallback) {
+  const candidate =
+    typeof payload === 'string'
+      ? payload
+      : payload?.mensagem ?? payload?.erro ?? payload?.message
+
+  return typeof candidate === 'string' && candidate.trim() ? candidate : fallback
 }
 
 export async function request(path, { method = 'GET', body, headers, signal } = {}) {
@@ -53,7 +70,7 @@ export async function request(path, { method = 'GET', body, headers, signal } = 
 
   if (!response.ok) {
     throw new ApiError(
-      payload?.message ?? 'A API retornou um erro inesperado.',
+      extractErrorMessage(payload, `A API retornou um erro (HTTP ${response.status}).`),
       { status: response.status, payload },
     )
   }
@@ -67,6 +84,4 @@ export const apiClient = {
   get: (path, options) => request(path, { ...options, method: 'GET' }),
   post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
   put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
-  patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
-  delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
 }

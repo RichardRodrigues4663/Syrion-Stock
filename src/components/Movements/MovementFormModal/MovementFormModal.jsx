@@ -25,15 +25,16 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
   })
   const [error, setError] = useState('')
 
-  const product = products.find((item) => item.id === form.productId)
+  const product = products.find((item) => String(item.id) === String(form.productId))
   const quantity = Number(form.quantity)
+  const currentStock = Number(product?.EstoqueAtual) || 0
 
   const preview =
     product && form.quantity !== '' && Number.isFinite(quantity)
       ? form.type === 'entrada'
-        ? product.stock + quantity
+        ? currentStock + quantity
         : form.type === 'saida'
-          ? product.stock - quantity
+          ? currentStock - quantity
           : quantity
       : null
 
@@ -52,7 +53,7 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
     }
 
     const result = onSubmit({
-      productId: form.productId,
+      productId: product.id,
       type: form.type,
       quantity,
       reason: form.reason,
@@ -66,7 +67,7 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
   return (
     <Modal
       title="Registrar movimentação"
-      description="Entradas e saídas atualizam o saldo do produto no ambiente demonstrativo."
+      description="O saldo definitivo é aplicado pelo backend. Esta tela apenas registra a intenção da operação."
       onClose={onClose}
       footer={
         <>
@@ -109,7 +110,7 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
           >
             {products.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} · {item.sku}
+                {item.nome} · {item.SKU}
               </option>
             ))}
           </select>
@@ -150,19 +151,27 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
             <span>
               Estoque atual:{' '}
               <strong className="text-body">
-                {product.stock} {product.unit}
+                {currentStock} {product.unidade}
               </strong>
             </span>
             {preview !== null ? (
               <span className={preview < 0 ? 'text-danger' : ''}>
-                Após a operação:{' '}
+                Saldo calculado:{' '}
                 <strong className={preview < 0 ? 'text-danger' : 'text-body'}>
-                  {Math.max(preview, 0)} {product.unit}
+                  {Math.max(preview, 0)} {product.unidade}
                 </strong>
               </span>
             ) : null}
           </div>
         ) : null}
+
+        <div className="alert alert-info d-flex gap-2 small mb-0">
+          <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
+          <span>
+            O backend ainda não oferece rotas de movimentação. O registro fica apenas
+            nesta sessão e não altera o estoque do banco de dados.
+          </span>
+        </div>
 
         {error ? <p className="invalid-feedback d-block mb-0">{error}</p> : null}
       </form>

@@ -61,8 +61,8 @@ export default function Sidebar({ open, lowStockCount = 0, onClose }) {
           <div className="sidebar__environment">
             <span className="sidebar__environment-dot" aria-hidden="true" />
             <div>
-              <p className="sidebar__environment-title">Ambiente demonstrativo</p>
-              <p className="sidebar__environment-text">Dados locais · API pendente</p>
+              <p className="sidebar__environment-title">Backend conectado</p>
+              <p className="sidebar__environment-text">Produtos via API do SYRION Stock</p>
             </div>
           </div>
           <p className="sidebar__legal">SYSNEX · Ecossistema SYRION</p>

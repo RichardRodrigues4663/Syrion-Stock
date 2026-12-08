@@ -1,84 +1,91 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StockContext } from './stockContext'
-import { demoCategories } from '../data/categories'
-import { demoProducts } from '../data/products'
-import { demoMovements } from '../data/movements'
-import { createCategory, updateCategoryRecord } from '../services/categoryService'
-import { createProduct, updateProductRecord } from '../services/productService'
+import { createProduct, listProducts, updateProduct } from '../services/productService'
 import { registerMovement as buildMovement } from '../services/movementService'
+import { getProductCategories } from '../utils/inventory'
 
 /**
- * Estado demonstrativo compartilhado entre as páginas.
+ * Estado compartilhado entre as páginas.
  *
- * As operações abaixo são o único ponto em que o SYRION Stock altera dados.
- * Na integração com o backend, cada operação deve chamar o serviço HTTP
- * correspondente e atualizar o estado com a resposta da API.
+ * Os produtos vêm sempre do backend (`GET /buscarProdutos`) e usam os campos
+ * oficiais: `id, nome, SKU, categoria, unidade, localizacao, cstUnit,
+ * PrecoVenda, EstoqueAtual, EstoqueMin`.
+ *
+ * Cada escrita chama a API e substitui o estado pela lista confirmada pelo
+ * backend. O backend não tem rotas de categorias nem de movimentações: as
+ * categorias são derivadas dos produtos e as movimentações ficam apenas na
+ * memória desta sessão, com aviso explícito na interface.
  */
 export default function StockProvider({ children }) {
-  const [products, setProducts] = useState(demoProducts)
-  const [categories, setCategories] = useState(demoCategories)
-  const [movements, setMovements] = useState(demoMovements)
+  const [products, setProducts] = useState([])
+  const [movements, setMovements] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  const addProduct = useCallback((input) => {
-    const product = createProduct(input)
-    setProducts((current) => [product, ...current])
-    return product
+  const loadProducts = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const list = await listProducts()
+      setProducts(list)
+      return list
+    } catch (loadError) {
+      setProducts([])
+      setError(loadError?.message ?? 'Não foi possível carregar os produtos.')
+      return []
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  const editProduct = useCallback((productId, changes) => {
-    setProducts((current) =>
-      current.map((product) =>
-        product.id === productId ? updateProductRecord(product, changes) : product,
-      ),
-    )
+  useEffect(() => {
+    let active = true
+
+    listProducts()
+      .then((list) => {
+        if (!active) return
+        setProducts(list)
+        setError(null)
+      })
+      .catch((loadError) => {
+        if (!active) return
+        setProducts([])
+        setError(loadError?.message ?? 'Não foi possível carregar os produtos.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
-  const removeProduct = useCallback((productId) => {
-    setProducts((current) => current.filter((product) => product.id !== productId))
+  const categories = useMemo(() => getProductCategories(products), [products])
+
+  const addProduct = useCallback(async (input) => {
+    const { created, products: confirmed } = await createProduct(input)
+    setProducts(confirmed)
+    setError(null)
+    return created
   }, [])
 
-  const addCategory = useCallback((input) => {
-    const category = createCategory(input)
-    setCategories((current) => [...current, category])
-    return category
+  const editProduct = useCallback(async (productId, changes) => {
+    const { updated, products: confirmed } = await updateProduct({ ...changes, id: productId })
+    setProducts(confirmed)
+    setError(null)
+    return updated
   }, [])
-
-  const editCategory = useCallback((categoryId, changes) => {
-    setCategories((current) =>
-      current.map((category) =>
-        category.id === categoryId ? updateCategoryRecord(category, changes) : category,
-      ),
-    )
-  }, [])
-
-  const removeCategory = useCallback(
-    (categoryId) => {
-      if (products.some((product) => product.categoryId === categoryId)) {
-        return false
-      }
-
-      setCategories((current) => current.filter((category) => category.id !== categoryId))
-      return true
-    },
-    [products],
-  )
 
   const registerMovement = useCallback(
     ({ productId, type, quantity, reason }) => {
-      const product = products.find((item) => item.id === productId)
+      const product = products.find((item) => String(item.id) === String(productId))
       const result = buildMovement({ product, type, quantity, reason })
 
       if (!result.ok) return result
 
-      setProducts((current) =>
-        current.map((item) =>
-          item.id === productId
-            ? { ...item, stock: result.nextStock, updatedAt: result.movement.createdAt }
-            : item,
-        ),
-      )
       setMovements((current) => [result.movement, ...current])
-
       return result
     },
     [products],
@@ -89,24 +96,22 @@ export default function StockProvider({ children }) {
       products,
       categories,
       movements,
+      loading,
+      error,
+      refresh: loadProducts,
       addProduct,
       editProduct,
-      removeProduct,
-      addCategory,
-      editCategory,
-      removeCategory,
       registerMovement,
     }),
     [
       products,
       categories,
       movements,
+      loading,
+      error,
+      loadProducts,
       addProduct,
       editProduct,
-      removeProduct,
-      addCategory,
-      editCategory,
-      removeCategory,
       registerMovement,
     ],
   )

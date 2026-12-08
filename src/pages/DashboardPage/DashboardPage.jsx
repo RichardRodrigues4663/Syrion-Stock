@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import Icon from '../../components/Ui/Icon/Icon'
 import Panel from '../../components/Ui/Panel/Panel'
 import StatCard from '../../components/Ui/StatCard/StatCard'
+import StateNotice from '../../components/Ui/StateNotice/StateNotice'
 import PageHeader from '../../components/Layout/PageHeader/PageHeader'
 import LowStockTable from '../../components/Dashboard/LowStockTable/LowStockTable'
 import MovementTrendChart from '../../components/Dashboard/MovementTrendChart/MovementTrendChart'
@@ -22,7 +23,7 @@ import {
 } from '../../utils/inventory'
 
 export default function DashboardPage() {
-  const { products, categories, movements } = useStock()
+  const { products, categories, movements, loading, error, refresh } = useStock()
 
   const lowStock = useMemo(() => getLowStockProducts(products), [products])
   const breakdown = useMemo(
@@ -66,6 +67,8 @@ export default function DashboardPage() {
         }
       />
 
+      <StateNotice loading={loading} error={error} onRetry={refresh} />
+
       <section className="row g-3" aria-label="Indicadores do estoque">
         <div className="col-12 col-sm-6 col-xl-3">
           <StatCard
@@ -74,14 +77,13 @@ export default function DashboardPage() {
             hint={`${formatNumber(totalUnits)} unidades armazenadas`}
             icon="layers"
             tone="brand"
-            trend={{ direction: 'up', value: '4,8%' }}
           />
         </div>
         <div className="col-12 col-sm-6 col-xl-3">
           <StatCard
             label="Produtos ativos"
             value={formatNumber(products.length)}
-            hint={`${categories.length} categorias cadastradas`}
+            hint={`${categories.length} categorias no cadastro`}
             icon="box"
             tone="violet"
           />
@@ -137,14 +139,14 @@ export default function DashboardPage() {
             }
             flush
           >
-            <LowStockTable products={lowStock.slice(0, 5)} categories={categories} />
+            <LowStockTable products={lowStock.slice(0, 5)} />
           </Panel>
         </div>
 
         <div className="col-12 col-xl-4">
           <Panel
             title="Atividade recente"
-            subtitle="Últimas movimentações registradas"
+            subtitle="Movimentações registradas nesta sessão"
             actions={
               <Link to="/movimentacoes" className="btn btn-ghost btn-sm">
                 Histórico

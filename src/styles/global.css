@@ -240,6 +240,15 @@ ul {
   color: var(--sy-danger);
 }
 
+.sy-icon-btn:disabled,
+.sy-icon-btn:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sy-text-soft);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Scrollbars discretas */
 * {
   scrollbar-width: thin;

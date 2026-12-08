@@ -1,50 +1,104 @@
-import { demoProducts } from '../data/products'
-import { generateId } from '../utils/id'
+import { ApiError, apiClient } from './apiClient'
 
 /**
  * Serviços de produtos.
  *
- * Ponto de integração: quando o backend do SYRION Stock existir, as leituras
- * devem passar pelo `apiClient` e as escritas devem aguardar a resposta da API.
- * Enquanto isso, as funções montam registros demonstrativos usados pelo estado
- * global da aplicação.
+ * O backend é a fonte oficial do contrato: os registros usam os campos
+ * `nome, SKU, categoria, unidade, localizacao, cstUnit, PrecoVenda,
+ * EstoqueAtual, EstoqueMin`. Nenhuma conversão para um modelo antigo é feita.
+ *
+ * Rotas disponíveis no backend:
+ *   GET  /buscarProdutos
+ *   POST /criarProduto       (201, corpo: string de confirmação)
+ *   PUT  /atualizarProduto   (200, corpo: { mensagem } ou { erro })
+ *   POST /produtos/importar
+ *
+ * Como o backend não devolve o registro gravado, cada escrita é confirmada por
+ * uma nova consulta antes de atualizar o estado da aplicação.
  */
+
+function toNumberOr(value, fallback = 0) {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function normalizeSku(value) {
+  return String(value ?? '').trim().toUpperCase()
+}
+
+export function toProductPayload(product) {
+  return {
+    nome: String(product?.nome ?? '').trim(),
+    SKU: normalizeSku(product?.SKU),
+    categoria: String(product?.categoria ?? '').trim(),
+    unidade: String(product?.unidade ?? '').trim(),
+    localizacao: String(product?.localizacao ?? '').trim(),
+    cstUnit: toNumberOr(product?.cstUnit),
+    PrecoVenda: toNumberOr(product?.PrecoVenda),
+    EstoqueAtual: toNumberOr(product?.EstoqueAtual),
+    EstoqueMin: toNumberOr(product?.EstoqueMin),
+  }
+}
+
 export async function listProducts() {
-  return demoProducts.map((product) => ({ ...product }))
+  const payload = await apiClient.get('/buscarProdutos')
+
+  if (!Array.isArray(payload)) {
+    throw new ApiError(
+      'A API não retornou a lista de produtos. Confira VITE_API_URL e se o backend está em execução.',
+    )
+  }
+
+  return payload
 }
 
 export async function getProductById(id) {
-  const product = demoProducts.find((item) => item.id === id)
-  return product ? { ...product } : null
+  const products = await listProducts()
+  return products.find((product) => String(product.id) === String(id)) ?? null
 }
 
-export function createProduct(input) {
-  const timestamp = new Date().toISOString()
+export async function createProduct(product) {
+  const payload = toProductPayload(product)
 
-  return {
-    id: generateId('prd'),
-    sku: input.sku,
-    name: input.name,
-    categoryId: input.categoryId,
-    unit: input.unit,
-    costPrice: Number(input.costPrice),
-    salePrice: Number(input.salePrice),
-    stock: Number(input.stock),
-    minStock: Number(input.minStock),
-    location: input.location ?? '',
-    createdAt: timestamp,
-    updatedAt: timestamp,
+  await apiClient.post('/criarProduto', payload)
+
+  const products = await listProducts()
+  const created = products.find((item) => normalizeSku(item.SKU) === payload.SKU)
+
+  if (!created) {
+    throw new ApiError(
+      'O backend respondeu à requisição, mas o produto não aparece na consulta. Verifique os dados no banco.',
+    )
   }
+
+  return { created, products }
 }
 
-export function updateProductRecord(product, changes) {
-  return {
-    ...product,
-    ...changes,
-    costPrice: Number(changes.costPrice),
-    salePrice: Number(changes.salePrice),
-    stock: Number(changes.stock),
-    minStock: Number(changes.minStock),
-    updatedAt: new Date().toISOString(),
+export async function updateProduct(product) {
+  const id = product?.id
+
+  if (id === undefined || id === null || id === '') {
+    throw new ApiError('O produto não tem id. Não é possível atualizar o registro.')
   }
+
+  await apiClient.put('/atualizarProduto', { ...toProductPayload(product), id })
+
+  const products = await listProducts()
+  const updated = products.find((item) => String(item.id) === String(id))
+
+  if (!updated) {
+    throw new ApiError(
+      'O backend respondeu à requisição, mas o produto não aparece na consulta. Verifique os dados no banco.',
+    )
+  }
+
+  return { updated, products }
+}
+
+export async function importProducts(products = []) {
+  if (!Array.isArray(products) || products.length === 0) {
+    throw new ApiError('Informe ao menos um produto para importar.')
+  }
+
+  return apiClient.post('/produtos/importar', products.map(toProductPayload))
 }

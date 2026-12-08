@@ -5,6 +5,7 @@ import DataTable from '../../components/Ui/DataTable/DataTable'
 import Icon from '../../components/Ui/Icon/Icon'
 import Panel from '../../components/Ui/Panel/Panel'
 import SearchInput from '../../components/Ui/SearchInput/SearchInput'
+import StateNotice from '../../components/Ui/StateNotice/StateNotice'
 import PageHeader from '../../components/Layout/PageHeader/PageHeader'
 import MovementFormModal from '../../components/Movements/MovementFormModal/MovementFormModal'
 import useStock from '../../hooks/useStock'
@@ -31,7 +32,7 @@ const SUMMARY = [
 ]
 
 export default function MovementsPage() {
-  const { movements, products, registerMovement } = useStock()
+  const { movements, products, registerMovement, loading, error, refresh } = useStock()
   const [type, setType] = useState('all')
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
@@ -53,12 +54,14 @@ export default function MovementsPage() {
     const term = search.trim().toLowerCase()
 
     return sorted.filter((movement) => {
-      const product = products.find((item) => item.id === movement.productId)
+      const product = products.find(
+        (item) => String(item.id) === String(movement.productId),
+      )
       const matchesType = type === 'all' || movement.type === type
       const matchesTerm =
         !term ||
-        product?.name.toLowerCase().includes(term) ||
-        product?.sku.toLowerCase().includes(term) ||
+        String(product?.nome ?? '').toLowerCase().includes(term) ||
+        String(product?.SKU ?? '').toLowerCase().includes(term) ||
         movement.reason.toLowerCase().includes(term)
 
       return matchesType && matchesTerm
@@ -86,16 +89,16 @@ export default function MovementsPage() {
       ),
     },
     {
-      key: 'product',
+      key: 'produto',
       header: 'Produto',
       render: (movement) => {
-        const product = products.find((item) => item.id === movement.productId)
+        const product = products.find(
+          (item) => String(item.id) === String(movement.productId),
+        )
         return (
           <div className="movements-page__cell">
-            <span className="movements-page__name">
-              {product?.name ?? 'Produto removido'}
-            </span>
-            <span className="movements-page__sku">{product?.sku ?? '—'}</span>
+            <span className="movements-page__name">{product?.nome ?? 'Produto removido'}</span>
+            <span className="movements-page__sku">{product?.SKU ?? '—'}</span>
           </div>
         )
       },
@@ -146,11 +149,23 @@ export default function MovementsPage() {
           <Button
             iconLeft={<Icon name="plus" size={16} />}
             onClick={() => setModalOpen(true)}
+            disabled={loading || products.length === 0}
           >
             Registrar movimentação
           </Button>
         }
       />
+
+      <StateNotice loading={loading} error={error} onRetry={refresh} />
+
+      <div className="alert alert-warning d-flex gap-2 small mb-0" role="note">
+        <Icon name="alert" size={16} className="flex-shrink-0 mt-1" />
+        <span>
+          O backend ainda não oferece rotas de movimentação. O histórico abaixo existe
+          apenas nesta sessão e o estoque do banco não é alterado. O saldo definitivo
+          deve ser atualizado pelo backend.
+        </span>
+      </div>
 
       <section className="row g-3" aria-label="Resumo do mês">
         {SUMMARY.map((item) => (

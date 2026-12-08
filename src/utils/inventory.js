@@ -19,10 +19,34 @@ export const REPLENISHMENT_PRIORITY_META = {
   medium: { label: 'Médio', tone: 'neutral' },
 }
 
+export const CATEGORY_ACCENTS = ['blue', 'amber', 'teal', 'violet', 'green', 'slate']
+
+function toNumber(value, fallback = 0) {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+export function getStockQuantity(product) {
+  return toNumber(product?.EstoqueAtual)
+}
+
+export function getStockMinimum(product) {
+  return toNumber(product?.EstoqueMin)
+}
+
+export function getStockValue(product) {
+  return getStockQuantity(product) * toNumber(product?.cstUnit)
+}
+
 export function getStockStatus(product) {
-  if (!product || product.stock <= 0) return 'out'
-  if (product.stock <= product.minStock) return 'critical'
-  if (product.stock <= Math.ceil(product.minStock * 1.25)) return 'attention'
+  if (!product) return 'out'
+
+  const stock = getStockQuantity(product)
+  const minimum = getStockMinimum(product)
+
+  if (stock <= 0) return 'out'
+  if (stock <= minimum) return 'critical'
+  if (stock <= Math.ceil(minimum * 1.25)) return 'attention'
   return 'healthy'
 }
 
@@ -31,48 +55,87 @@ export function getStockStatusMeta(product) {
 }
 
 export function sumStockValue(products = []) {
-  return products.reduce((total, product) => total + product.stock * product.costPrice, 0)
+  return products.reduce((total, product) => total + getStockValue(product), 0)
 }
 
 export function sumStockUnits(products = []) {
-  return products.reduce((total, product) => total + product.stock, 0)
+  return products.reduce((total, product) => total + getStockQuantity(product), 0)
 }
 
 export function getLowStockProducts(products = []) {
   return products
-    .filter((product) => product.stock <= product.minStock)
+    .filter((product) => getStockQuantity(product) <= getStockMinimum(product))
     .sort((a, b) => {
-      const ratioA = a.minStock > 0 ? a.stock / a.minStock : 0
-      const ratioB = b.minStock > 0 ? b.stock / b.minStock : 0
+      const minimumA = getStockMinimum(a)
+      const minimumB = getStockMinimum(b)
+      const ratioA = minimumA > 0 ? getStockQuantity(a) / minimumA : 0
+      const ratioB = minimumB > 0 ? getStockQuantity(b) / minimumB : 0
       return ratioA - ratioB
     })
 }
 
 export function getSuggestedQuantity(product) {
-  const target = Math.max(product.minStock * 2, product.minStock + 10)
-  return Math.max(Math.ceil(target - product.stock), 1)
+  const minimum = getStockMinimum(product)
+  const target = Math.max(minimum * 2, minimum + 10)
+  return Math.max(Math.ceil(target - getStockQuantity(product)), 1)
 }
 
 export function getReplenishmentPriority(product) {
-  if (product.stock <= 0 || product.stock <= product.minStock * 0.5) return 'critical'
-  if (product.stock <= product.minStock) return 'high'
+  const stock = getStockQuantity(product)
+  const minimum = getStockMinimum(product)
+
+  if (stock <= 0 || stock <= minimum * 0.5) return 'critical'
+  if (stock <= minimum) return 'high'
   return 'medium'
 }
 
 export function getReorderCost(product) {
-  return getSuggestedQuantity(product) * product.costPrice
+  return getSuggestedQuantity(product) * toNumber(product?.cstUnit)
 }
 
 export function getStockLevel(product) {
-  if (product.minStock <= 0) return 100
-  const level = (product.stock / (product.minStock * 2)) * 100
+  const minimum = getStockMinimum(product)
+  if (minimum <= 0) return 100
+
+  const level = (getStockQuantity(product) / (minimum * 2)) * 100
   return Math.max(0, Math.min(100, Math.round(level)))
+}
+
+/**
+ * Categorias derivadas do campo textual `categoria` dos produtos.
+ * O backend não tem rota de categorias: a lista é sempre calculada a partir
+ * dos produtos retornados por `GET /buscarProdutos`.
+ */
+export function getProductCategories(products = []) {
+  const names = []
+
+  products.forEach((product) => {
+    const name = String(product?.categoria ?? '').trim()
+    if (!name) return
+    const exists = names.some((item) => item.toLowerCase() === name.toLowerCase())
+    if (!exists) names.push(name)
+  })
+
+  return names
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    .map((name, index) => ({
+      id: name,
+      name,
+      accent: CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length],
+    }))
+}
+
+function isFromCategory(product, category) {
+  return (
+    String(product?.categoria ?? '').trim().toLowerCase() ===
+    String(category?.id ?? '').trim().toLowerCase()
+  )
 }
 
 export function getCategoryBreakdown(products = [], categories = []) {
   return categories
     .map((category) => {
-      const items = products.filter((product) => product.categoryId === category.id)
+      const items = products.filter((product) => isFromCategory(product, category))
       return {
         id: category.id,
         name: category.name,

@@ -7,6 +7,7 @@ import Icon from '../../components/Ui/Icon/Icon'
 import Panel from '../../components/Ui/Panel/Panel'
 import ProgressBar from '../../components/Ui/ProgressBar/ProgressBar'
 import StatCard from '../../components/Ui/StatCard/StatCard'
+import StateNotice from '../../components/Ui/StateNotice/StateNotice'
 import PageHeader from '../../components/Layout/PageHeader/PageHeader'
 import ReplenishmentSummary from '../../components/Replenishment/ReplenishmentSummary/ReplenishmentSummary'
 import useStock from '../../hooks/useStock'
@@ -35,7 +36,7 @@ function createRequestProtocol(date) {
 }
 
 export default function ReplenishmentPage() {
-  const { products, categories } = useStock()
+  const { products, loading, error, refresh } = useStock()
   const [priority, setPriority] = useState('all')
   const [selectedIds, setSelectedIds] = useState([])
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -123,49 +124,48 @@ export default function ReplenishmentPage() {
           className="form-check-input"
           checked={selectedIds.includes(product.id)}
           onChange={() => toggleProduct(product.id)}
-          aria-label={`Selecionar ${product.name}`}
+          aria-label={`Selecionar ${product.nome}`}
         />
       ),
     },
     {
-      key: 'name',
+      key: 'nome',
       header: 'Produto',
       render: (product) => (
         <div className="replenishment-page__cell">
-          <span className="replenishment-page__name">{product.name}</span>
-          <span className="replenishment-page__sku">{product.sku}</span>
+          <span className="replenishment-page__name">{product.nome}</span>
+          <span className="replenishment-page__sku">{product.SKU}</span>
         </div>
       ),
     },
     {
-      key: 'category',
+      key: 'categoria',
       header: 'Categoria',
-      render: (product) =>
-        categories.find((category) => category.id === product.categoryId)?.name ?? '—',
+      render: (product) => product.categoria || '—',
     },
     {
-      key: 'stock',
+      key: 'estoque',
       header: 'Cobertura',
       render: (product) => (
         <div className="replenishment-page__coverage">
           <span>
-            {product.stock} / {product.minStock} {product.unit}
+            {product.EstoqueAtual} / {product.EstoqueMin} {product.unidade}
           </span>
           <ProgressBar
             value={getStockLevel(product)}
-            tone={product.stock <= 0 ? 'danger' : 'warning'}
+            tone={Number(product.EstoqueAtual) <= 0 ? 'danger' : 'warning'}
           />
         </div>
       ),
     },
     {
-      key: 'suggestion',
+      key: 'sugestao',
       header: 'Sugestão',
       align: 'right',
       render: (product) => (
         <div className="replenishment-page__cell replenishment-page__cell--right">
           <span className="replenishment-page__suggestion">
-            {getSuggestedQuantity(product)} {product.unit}
+            {getSuggestedQuantity(product)} {product.unidade}
           </span>
           <span className="replenishment-page__sku">
             {formatCurrency(getReorderCost(product))}
@@ -192,6 +192,8 @@ export default function ReplenishmentPage() {
         title="Central de reposição"
         description="Identifique itens abaixo do mínimo, monte o pedido e acompanhe o investimento estimado."
       />
+
+      <StateNotice loading={loading} error={error} onRetry={refresh} />
 
       <section className="row g-3" aria-label="Indicadores de reposição">
         <div className="col-12 col-md-4">
@@ -290,8 +292,8 @@ export default function ReplenishmentPage() {
           <div className="alert alert-info d-flex gap-2 small mb-0 mt-3">
             <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
             <span>
-              Neste ambiente demonstrativo nenhum pedido é enviado. O backend do
-              SYRION Stock será responsável pela criação real da solicitação.
+              O protocolo é gerado apenas nesta tela. O backend ainda não possui rota de
+              solicitação de compra, então nada é gravado no banco.
             </span>
           </div>
         </ConfirmDialog>

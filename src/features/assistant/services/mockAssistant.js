@@ -9,7 +9,9 @@ import {
   getLowStockProducts,
   getMovementTotals,
   getReplenishmentPriority,
+  getStockQuantity,
   getStockStatusMeta,
+  getStockValue,
   getSuggestedQuantity,
   MOVEMENT_TYPE_META,
   sumStockUnits,
@@ -19,16 +21,23 @@ import {
 const MAX_ROWS = 6
 
 function productName(products, productId) {
-  return products.find((product) => product.id === productId)?.name ?? 'Produto removido'
+  return (
+    products.find((product) => String(product.id) === String(productId))?.nome ??
+    'Produto removido'
+  )
 }
 
-function productValue(product) {
-  return product.stock * product.costPrice
+function stockLabel(product) {
+  return `${getStockQuantity(product)} ${product.unidade ?? ''}`.trim()
 }
 
-function lowStockResponse({ products, categories, context }) {
+function minimumLabel(product) {
+  return `${Number(product.EstoqueMin) || 0} ${product.unidade ?? ''}`.trim()
+}
+
+function lowStockResponse({ products, context }) {
   const lowStock = getLowStockProducts(products)
-  const blocked = lowStock.filter((product) => product.stock <= 0).length
+  const blocked = lowStock.filter((product) => getStockQuantity(product) <= 0).length
 
   if (lowStock.length === 0) {
     return {
@@ -60,7 +69,8 @@ function lowStockResponse({ products, categories, context }) {
             label: 'Custo estimado',
             value: formatCurrency(
               lowStock.reduce(
-                (total, product) => total + getSuggestedQuantity(product) * product.costPrice,
+                (total, product) =>
+                  total + getSuggestedQuantity(product) * (Number(product.cstUnit) || 0),
                 0,
               ),
             ),
@@ -72,20 +82,19 @@ function lowStockResponse({ products, categories, context }) {
         type: 'table',
         title: 'Produtos abaixo do mínimo',
         columns: [
-          { key: 'name', label: 'Produto' },
-          { key: 'category', label: 'Categoria' },
-          { key: 'stock', label: 'Estoque', align: 'right' },
-          { key: 'minimum', label: 'Mínimo', align: 'right' },
-          { key: 'suggested', label: 'Sugestão', align: 'right' },
+          { key: 'nome', label: 'Produto' },
+          { key: 'categoria', label: 'Categoria' },
+          { key: 'estoque', label: 'Estoque', align: 'right' },
+          { key: 'minimo', label: 'Mínimo', align: 'right' },
+          { key: 'sugestao', label: 'Sugestão', align: 'right' },
         ],
         rows: lowStock.slice(0, MAX_ROWS).map((product) => ({
           id: product.id,
-          name: product.name,
-          category:
-            categories.find((category) => category.id === product.categoryId)?.name ?? '—',
-          stock: `${product.stock} ${product.unit}`,
-          minimum: `${product.minStock} ${product.unit}`,
-          suggested: `${getSuggestedQuantity(product)} ${product.unit}`,
+          nome: product.nome,
+          categoria: product.categoria || '—',
+          estoque: stockLabel(product),
+          minimo: minimumLabel(product),
+          sugestao: `${getSuggestedQuantity(product)} ${product.unidade ?? ''}`.trim(),
         })),
       },
       {
@@ -96,7 +105,7 @@ function lowStockResponse({ products, categories, context }) {
           .slice(0, 2)
           .map(
             (product) =>
-              `${product.name} (${
+              `${product.nome} (${
                 getReplenishmentPriority(product) === 'critical' ? 'crítico' : 'alto'
               })`,
           )
@@ -138,17 +147,17 @@ function inventoryValueResponse({ products, categories }) {
         type: 'table',
         title: 'Detalhamento',
         columns: [
-          { key: 'name', label: 'Categoria' },
-          { key: 'products', label: 'Produtos', align: 'right' },
-          { key: 'units', label: 'Unidades', align: 'right' },
-          { key: 'value', label: 'Valor', align: 'right' },
+          { key: 'nome', label: 'Categoria' },
+          { key: 'produtos', label: 'Produtos', align: 'right' },
+          { key: 'unidades', label: 'Unidades', align: 'right' },
+          { key: 'valor', label: 'Valor', align: 'right' },
         ],
         rows: breakdown.map((item) => ({
           id: item.id,
-          name: item.name,
-          products: formatNumber(item.productCount),
-          units: formatNumber(item.units),
-          value: formatCurrency(item.value),
+          nome: item.name,
+          produtos: formatNumber(item.productCount),
+          unidades: formatNumber(item.units),
+          valor: formatCurrency(item.value),
         })),
       },
     ],
@@ -160,9 +169,9 @@ function recentMovementsResponse({ movements, products }) {
   const recent = movements.slice(0, MAX_ROWS)
 
   return {
-    text: `Este mês registramos ${formatNumber(totals.entries)} unidades de entrada e ${formatNumber(
-      totals.exits,
-    )} de saída.`,
+    text: `Nesta sessão registramos ${formatNumber(
+      totals.entries,
+    )} unidades de entrada e ${formatNumber(totals.exits)} de saída. O backend ainda não possui rota de movimentações.`,
     blocks: [
       {
         type: 'metrics',
@@ -176,17 +185,17 @@ function recentMovementsResponse({ movements, products }) {
         type: 'table',
         title: 'Últimas movimentações',
         columns: [
-          { key: 'product', label: 'Produto' },
-          { key: 'type', label: 'Tipo' },
-          { key: 'quantity', label: 'Qtd.', align: 'right' },
-          { key: 'date', label: 'Data', align: 'right' },
+          { key: 'produto', label: 'Produto' },
+          { key: 'tipo', label: 'Tipo' },
+          { key: 'quantidade', label: 'Qtd.', align: 'right' },
+          { key: 'data', label: 'Data', align: 'right' },
         ],
         rows: recent.map((movement) => ({
           id: movement.id,
-          product: productName(products, movement.productId),
-          type: MOVEMENT_TYPE_META[movement.type]?.label ?? movement.type,
-          quantity: `${movement.quantity > 0 ? '+' : ''}${movement.quantity}`,
-          date: formatDate(movement.createdAt),
+          produto: productName(products, movement.productId),
+          tipo: MOVEMENT_TYPE_META[movement.type]?.label ?? movement.type,
+          quantidade: `${movement.quantity > 0 ? '+' : ''}${movement.quantity}`,
+          data: formatDate(movement.createdAt),
         })),
       },
     ],
@@ -198,7 +207,7 @@ function categorySummaryResponse({ products, categories }) {
   const totalValue = sumStockValue(products) || 1
 
   return {
-    text: `O estoque está distribuído em ${categories.length} categorias. ${
+    text: `O estoque está distribuído em ${breakdown.length} categorias. ${
       breakdown[0] ? `${breakdown[0].name} concentra o maior valor.` : ''
     }`,
     blocks: [
@@ -212,30 +221,30 @@ function categorySummaryResponse({ products, categories }) {
       {
         type: 'table',
         columns: [
-          { key: 'name', label: 'Categoria' },
-          { key: 'share', label: 'Participação', align: 'right' },
-          { key: 'value', label: 'Valor', align: 'right' },
+          { key: 'nome', label: 'Categoria' },
+          { key: 'participacao', label: 'Participação', align: 'right' },
+          { key: 'valor', label: 'Valor', align: 'right' },
         ],
         rows: breakdown.map((item) => ({
           id: item.id,
-          name: item.name,
-          share: formatPercent((item.value / totalValue) * 100),
-          value: formatCurrency(item.value),
+          nome: item.name,
+          participacao: formatPercent((item.value / totalValue) * 100),
+          valor: formatCurrency(item.value),
         })),
       },
     ],
   }
 }
 
-function productLookupResponse({ products, categories, context }) {
+function productLookupResponse({ products, context }) {
   const filters = context?.filters ?? {}
   const search = (filters.search ?? '').toLowerCase().trim()
 
   const matches = search
     ? products.filter(
         (product) =>
-          product.name.toLowerCase().includes(search) ||
-          product.sku.toLowerCase().includes(search),
+          String(product.nome ?? '').toLowerCase().includes(search) ||
+          String(product.SKU ?? '').toLowerCase().includes(search),
       )
     : products.slice(0, MAX_ROWS)
 
@@ -246,42 +255,39 @@ function productLookupResponse({ products, categories, context }) {
       ? `Encontrei ${matches.length} ${
           matches.length === 1 ? 'produto' : 'produtos'
         } para "${filters.search}".`
-      : 'Estes são os produtos do catálogo demonstrativo.',
+      : 'Estes são os produtos cadastrados no backend do SYRION Stock.',
     blocks: [
       {
         type: 'table',
         title: search ? 'Resultado da busca' : 'Produtos',
         columns: [
-          { key: 'name', label: 'Produto' },
-          { key: 'sku', label: 'SKU' },
-          { key: 'stock', label: 'Estoque', align: 'right' },
-          { key: 'status', label: 'Situação', align: 'right' },
+          { key: 'nome', label: 'Produto' },
+          { key: 'SKU', label: 'SKU' },
+          { key: 'estoque', label: 'Estoque', align: 'right' },
+          { key: 'situacao', label: 'Situação', align: 'right' },
         ],
         rows: matches.slice(0, MAX_ROWS).map((product) => ({
           id: product.id,
-          name: product.name,
-          sku: product.sku,
-          stock: `${product.stock} ${product.unit}`,
-          status: getStockStatusMeta(product).label,
+          nome: product.nome,
+          SKU: product.SKU,
+          estoque: stockLabel(product),
+          situacao: getStockStatusMeta(product).label,
         })),
       },
       {
         type: 'product',
         product: first
           ? {
-              name: first.name,
-              sku: first.sku,
-              category:
-                categories.find((category) => category.id === first.categoryId)?.name ??
-                'Sem categoria',
-              stock: first.stock,
-              unit: first.unit,
-              minimum: first.minStock,
-              costPrice: first.costPrice,
-              salePrice: first.salePrice,
+              nome: first.nome,
+              SKU: first.SKU,
+              categoria: first.categoria || 'Sem categoria',
+              unidade: first.unidade,
+              EstoqueAtual: getStockQuantity(first),
+              EstoqueMin: Number(first.EstoqueMin) || 0,
+              PrecoVenda: first.PrecoVenda,
+              valor: getStockValue(first),
               status: getStockStatusMeta(first).label,
               statusTone: getStockStatusMeta(first).tone,
-              value: productValue(first),
             }
           : null,
       },
@@ -294,7 +300,7 @@ function actionResponse({ intent }) {
     'create-product': {
       title: 'Confirmar cadastro de produto',
       description:
-        'Abrir o cadastro de produto com os dados informados. A gravação será feita pelo backend com as permissões do usuário.',
+        'Abrir o cadastro de produto com os dados informados. A gravação é feita pelo backend com as permissões do usuário.',
       action: {
         type: 'product.create',
         label: 'Abrir cadastro de produto',
@@ -304,7 +310,7 @@ function actionResponse({ intent }) {
     'adjust-stock': {
       title: 'Confirmar ajuste de estoque',
       description:
-        'Registrar um ajuste de inventário. A operação exige confirmação e validação de permissão no backend.',
+        'Registrar um ajuste de inventário. O backend ainda não possui rota de movimentação; a operação depende desse suporte.',
       action: {
         type: 'stock.adjust',
         label: 'Revisar ajuste',
@@ -348,8 +354,8 @@ function pageAwareFallback({ products, context }) {
       {
         type: 'alert',
         tone: 'info',
-        title: 'Ambiente demonstrativo',
-        text: 'As respostas usam os dados locais da aplicação. A integração real será feita pelo backend do SYRION Intelligence.',
+        title: 'Origem dos dados',
+        text: 'Os produtos vêm do backend do SYRION Stock (GET /buscarProdutos). Categorias e movimentações ainda dependem de rotas no backend.',
       },
     ],
   }
@@ -384,8 +390,9 @@ function resolveIntent(message) {
 }
 
 /**
- * Resposta demonstrativa local. Mantida isolada dos componentes e substituível
- * pela resposta real da API sem alterar a interface.
+ * Resposta local do assistente. Mantida isolada dos componentes e substituível
+ * pela resposta real da API sem alterar a interface. Usa apenas os dados
+ * recebidos do backend no snapshot.
  */
 export function createMockAssistantResponse({ message, context, snapshot }) {
   const builder = resolveIntent(message)

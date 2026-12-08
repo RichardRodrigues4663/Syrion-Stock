@@ -19,7 +19,9 @@ export default function RecentMovements({ movements, products }) {
         <ul className="recent-movements__list">
           {movements.map((movement) => {
             const meta = MOVEMENT_TYPE_META[movement.type] ?? MOVEMENT_TYPE_META.ajuste
-            const product = products.find((item) => item.id === movement.productId)
+            const product = products.find(
+              (item) => String(item.id) === String(movement.productId),
+            )
 
             return (
               <li key={movement.id} className="recent-movements__item">
@@ -27,9 +29,7 @@ export default function RecentMovements({ movements, products }) {
                   <Icon name={MOVEMENT_ICON[movement.type] ?? 'transfer'} size={14} />
                 </span>
                 <div className="recent-movements__info">
-                  <p className="recent-movements__name">
-                    {product?.name ?? 'Produto removido'}
-                  </p>
+                  <p className="recent-movements__name">{product?.nome ?? 'Produto removido'}</p>
                   <p className="recent-movements__meta">
                     {meta.label} · {movement.reason} · {formatDateTime(movement.createdAt)}
                   </p>

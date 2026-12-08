@@ -8,6 +8,7 @@ import AssistantHost from './context/AssistantHost'
 import StockProvider from './context/StockProvider'
 import { router } from './routes'
 
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StockProvider>

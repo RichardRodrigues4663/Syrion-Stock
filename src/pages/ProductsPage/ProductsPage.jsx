@@ -6,7 +6,7 @@ import Icon from '../../components/Ui/Icon/Icon'
 import Panel from '../../components/Ui/Panel/Panel'
 import ProgressBar from '../../components/Ui/ProgressBar/ProgressBar'
 import SearchInput from '../../components/Ui/SearchInput/SearchInput'
-import ConfirmDialog from '../../components/Ui/ConfirmDialog/ConfirmDialog'
+import StateNotice from '../../components/Ui/StateNotice/StateNotice'
 import PageHeader from '../../components/Layout/PageHeader/PageHeader'
 import ProductFormModal from '../../components/Products/ProductFormModal/ProductFormModal'
 import useStock from '../../hooks/useStock'
@@ -31,12 +31,13 @@ const STOCK_TONE = {
 }
 
 export default function ProductsPage() {
-  const { products, categories, addProduct, editProduct, removeProduct } = useStock()
+  const { products, categories, addProduct, editProduct, loading, error, refresh } = useStock()
   const [search, setSearch] = useState('')
-  const [categoryId, setCategoryId] = useState('all')
+  const [categoria, setCategoria] = useState('all')
   const [status, setStatus] = useState('all')
   const [modal, setModal] = useState(null)
-  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -44,14 +45,15 @@ export default function ProductsPage() {
     return products.filter((product) => {
       const matchesTerm =
         !term ||
-        product.name.toLowerCase().includes(term) ||
-        product.sku.toLowerCase().includes(term)
-      const matchesCategory = categoryId === 'all' || product.categoryId === categoryId
+        String(product.nome ?? '').toLowerCase().includes(term) ||
+        String(product.SKU ?? '').toLowerCase().includes(term)
+      const matchesCategoria =
+        categoria === 'all' || String(product.categoria ?? '') === categoria
       const matchesStatus = status === 'all' || getStockStatus(product) === status
 
-      return matchesTerm && matchesCategory && matchesStatus
+      return matchesTerm && matchesCategoria && matchesStatus
     })
-  }, [products, search, categoryId, status])
+  }, [products, search, categoria, status])
 
   useAssistantPageContext({
     module: 'stock',
@@ -60,46 +62,66 @@ export default function ProductsPage() {
     pageLabel: 'Produtos',
     path: '/produtos',
     recordIds: filteredProducts.map((product) => product.id),
-    filters: { search, categoryId, status },
+    filters: { search, categoria, status },
   })
 
-  const handleSave = (values) => {
-    if (modal?.mode === 'edit') {
-      editProduct(modal.product.id, values)
-    } else {
-      addProduct(values)
-    }
+  const openModal = (nextModal) => {
+    setSaveError('')
+    setModal(nextModal)
+  }
 
+  const closeModal = () => {
+    if (saving) return
     setModal(null)
+    setSaveError('')
+  }
+
+  const handleSave = async (values) => {
+    setSaving(true)
+    setSaveError('')
+
+    try {
+      if (modal?.mode === 'edit') {
+        await editProduct(modal.product.id, values)
+      } else {
+        await addProduct(values)
+      }
+
+      setModal(null)
+    } catch (saveFailure) {
+      setSaveError(saveFailure?.message ?? 'Não foi possível salvar o produto.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const columns = [
     {
-      key: 'name',
+      key: 'nome',
       header: 'Produto',
       render: (product) => (
         <div className="products-page__cell">
-          <span className="products-page__name">{product.name}</span>
-          <span className="products-page__sku">{product.sku}</span>
+          <span className="products-page__name">{product.nome}</span>
+          <span className="products-page__sku">{product.SKU}</span>
         </div>
       ),
     },
     {
-      key: 'category',
+      key: 'categoria',
       header: 'Categoria',
-      render: (product) =>
-        categories.find((category) => category.id === product.categoryId)?.name ?? '—',
+      render: (product) => product.categoria || '—',
     },
     {
-      key: 'stock',
+      key: 'estoque',
       header: 'Estoque',
       render: (product) => (
         <div className="products-page__stock">
           <div className="d-flex align-items-baseline justify-content-between gap-2 small">
             <strong>
-              {product.stock} <small className="text-secondary fw-normal">{product.unit}</small>
+              {product.EstoqueAtual}{' '}
+              <small className="text-secondary fw-normal">{product.unidade}</small>
             </strong>
-            <span className="text-secondary">mín. {product.minStock}</span>
+            <span className="text-secondary">mín. {product.EstoqueMin}</span>
           </div>
           <ProgressBar
             value={getStockLevel(product)}
@@ -109,15 +131,13 @@ export default function ProductsPage() {
       ),
     },
     {
-      key: 'price',
+      key: 'preco',
       header: 'Preço de venda',
       align: 'right',
       render: (product) => (
         <div className="products-page__cell products-page__cell--right">
-          <span className="products-page__price">{formatCurrency(product.salePrice)}</span>
-          <span className="products-page__sku">
-            custo {formatCurrency(product.costPrice)}
-          </span>
+          <span className="products-page__price">{formatCurrency(product.PrecoVenda)}</span>
+          <span className="products-page__sku">custo {formatCurrency(product.cstUnit)}</span>
         </div>
       ),
     },
@@ -142,8 +162,8 @@ export default function ProductsPage() {
           <button
             type="button"
             className="sy-icon-btn"
-            onClick={() => setModal({ mode: 'edit', product })}
-            aria-label={`Editar ${product.name}`}
+            onClick={() => openModal({ mode: 'edit', product })}
+            aria-label={`Editar ${product.nome}`}
             title="Editar produto"
           >
             <Icon name="edit" size={15} />
@@ -151,9 +171,9 @@ export default function ProductsPage() {
           <button
             type="button"
             className="sy-icon-btn sy-icon-btn--danger"
-            onClick={() => setDeleteTarget(product)}
-            aria-label={`Excluir ${product.name}`}
-            title="Excluir produto"
+            disabled
+            aria-label={`Excluir ${product.nome} (indisponível: depende de rota no backend)`}
+            title="Excluir produto (depende de rota no backend)"
           >
             <Icon name="trash" size={15} />
           </button>
@@ -169,11 +189,25 @@ export default function ProductsPage() {
         title="Produtos"
         description="Cadastre, consulte e atualize os itens monitorados pelo estoque."
         actions={
-          <Button iconLeft={<Icon name="plus" size={16} />} onClick={() => setModal({ mode: 'create' })}>
+          <Button
+            iconLeft={<Icon name="plus" size={16} />}
+            onClick={() => openModal({ mode: 'create' })}
+            disabled={loading}
+          >
             Novo produto
           </Button>
         }
       />
+
+      <StateNotice loading={loading} error={error} onRetry={refresh} />
+
+      <div className="alert alert-info d-flex gap-2 small mb-0" role="note">
+        <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
+        <span>
+          O botão de excluir produto está desativado. O backend ainda não tem rota para
+          excluir produtos.
+        </span>
+      </div>
 
       <Panel flush>
         <div className="d-flex flex-wrap align-items-center gap-2 p-3 border-bottom">
@@ -186,8 +220,8 @@ export default function ProductsPage() {
 
           <select
             className="form-select w-auto"
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
+            value={categoria}
+            onChange={(event) => setCategoria(event.target.value)}
             aria-label="Filtrar por categoria"
           >
             <option value="all">Todas as categorias</option>
@@ -229,23 +263,10 @@ export default function ProductsPage() {
           key={modal.product?.id ?? 'new-product'}
           product={modal.mode === 'edit' ? modal.product : null}
           categories={categories}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           onSubmit={handleSave}
-        />
-      ) : null}
-
-      {deleteTarget ? (
-        <ConfirmDialog
-          title="Excluir produto"
-          description={`Tem certeza que deseja excluir "${deleteTarget.name}"? O histórico de movimentações será preservado.`}
-          confirmLabel="Excluir produto"
-          tone="danger"
-          icon="trash"
-          onCancel={() => setDeleteTarget(null)}
-          onConfirm={() => {
-            removeProduct(deleteTarget.id)
-            setDeleteTarget(null)
-          }}
+          saving={saving}
+          submitError={saveError}
         />
       ) : null}
     </div>

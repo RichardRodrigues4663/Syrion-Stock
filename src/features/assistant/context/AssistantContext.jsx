@@ -209,7 +209,7 @@ export default function AssistantProvider({ children, dataSnapshot }) {
         const aborted = requestError?.name === 'AbortError'
 
         if (!aborted) {
-          setError('Não foi possível obter a resposta do SYRION Intelligence.')
+          setError('Não foi possível buscar a resposta do SYRION Intelligence.')
         }
 
         setThreads((current) =>
