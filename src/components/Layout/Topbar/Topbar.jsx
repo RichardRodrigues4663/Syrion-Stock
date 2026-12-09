@@ -43,11 +43,11 @@ export default function Topbar({ onOpenMenu }) {
 
         <div className="topbar__user">
           <span className="topbar__avatar" aria-hidden="true">
-            AR
+            RR
           </span>
           <div className="topbar__user-info">
-            <p className="topbar__user-name">Ana Ribeiro</p>
-            <p className="topbar__user-role">Gestora de estoque</p>
+            <p className="topbar__user-name">Richard Rodrigues</p>
+            <p className="topbar__user-role">Criador do sistema</p>
           </div>
         </div>
       </div>
