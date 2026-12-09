@@ -31,13 +31,16 @@ const STOCK_TONE = {
 }
 
 export default function ProductsPage() {
-  const { products, categories, addProduct, editProduct, loading, error, refresh } = useStock()
+  const { products, categories, addProduct, editProduct, removeProduct, loading, error, refresh } =
+    useStock()
   const [search, setSearch] = useState('')
   const [categoria, setCategoria] = useState('all')
   const [status, setStatus] = useState('all')
   const [modal, setModal] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -92,6 +95,22 @@ export default function ProductsPage() {
       setSaveError(saveFailure?.message ?? 'Não foi possível salvar o produto.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleDelete = async (product) => {
+    const confirmed = window.confirm(`Excluir o produto "${product.nome}" (${product.SKU})?`)
+    if (!confirmed) return
+
+    setDeletingId(product.id)
+    setDeleteError('')
+
+    try {
+      await removeProduct(product.id)
+    } catch (deleteFailure) {
+      setDeleteError(deleteFailure?.message ?? 'Não foi possível excluir o produto.')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -171,9 +190,10 @@ export default function ProductsPage() {
           <button
             type="button"
             className="sy-icon-btn sy-icon-btn--danger"
-            disabled
-            aria-label={`Excluir ${product.nome} (indisponível: depende de rota no backend)`}
-            title="Excluir produto (depende de rota no backend)"
+            onClick={() => handleDelete(product)}
+            disabled={deletingId !== null}
+            aria-label={`Excluir ${product.nome}`}
+            title={deletingId === product.id ? 'Excluindo...' : 'Excluir produto'}
           >
             <Icon name="trash" size={15} />
           </button>
@@ -201,13 +221,12 @@ export default function ProductsPage() {
 
       <StateNotice loading={loading} error={error} onRetry={refresh} />
 
-      <div className="alert alert-info d-flex gap-2 small mb-0" role="note">
-        <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
-        <span>
-          O botão de excluir produto está desativado. O backend ainda não tem rota para
-          excluir produtos.
-        </span>
-      </div>
+      {deleteError ? (
+        <div className="alert alert-danger d-flex gap-2 small mb-0" role="alert">
+          <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
+          <span>{deleteError}</span>
+        </div>
+      ) : null}
 
       <Panel flush>
         <div className="d-flex flex-wrap align-items-center gap-2 p-3 border-bottom">

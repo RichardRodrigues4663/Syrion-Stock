@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StockContext } from './stockContext'
-import { createProduct, listProducts, updateProduct } from '../services/productService'
+import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/productService'
 import { registerMovement as buildMovement } from '../services/movementService'
 import { getProductCategories } from '../utils/inventory'
 
@@ -78,6 +78,12 @@ export default function StockProvider({ children }) {
     return updated
   }, [])
 
+  const removeProduct = useCallback(async (productId) => {
+    const { products: confirmed } = await deleteProduct(productId)
+    setProducts(confirmed)
+    setError(null)
+  }, [])
+
   const registerMovement = useCallback(
     ({ productId, type, quantity, reason }) => {
       const product = products.find((item) => String(item.id) === String(productId))
@@ -101,6 +107,7 @@ export default function StockProvider({ children }) {
       refresh: loadProducts,
       addProduct,
       editProduct,
+      removeProduct,
       registerMovement,
     }),
     [
@@ -112,6 +119,7 @@ export default function StockProvider({ children }) {
       loadProducts,
       addProduct,
       editProduct,
+      removeProduct,
       registerMovement,
     ],
   )

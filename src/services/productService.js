@@ -7,11 +7,12 @@ import { ApiError, apiClient } from './apiClient'
  * `nome, SKU, categoria, unidade, localizacao, cstUnit, PrecoVenda,
  * EstoqueAtual, EstoqueMin`. Nenhuma conversão para um modelo antigo é feita.
  *
- * Rotas disponíveis no backend:
- *   GET  /buscarProdutos
- *   POST /criarProduto       (201, corpo: string de confirmação)
- *   PUT  /atualizarProduto   (200, corpo: { mensagem } ou { erro })
- *   POST /produtos/importar
+ * Rotas disponíveis no backend (o prefixo `/api` já vem de VITE_API_URL):
+ *   GET    /buscarProdutos
+ *   POST   /criarProduto       (201, corpo: string de confirmação)
+ *   PUT    /atualizarProduto   (200, corpo: { mensagem } ou { erro })
+ *   DELETE /excluirProduto     (200, corpo: { id } — o id vai no corpo, não na URL)
+ *   POST   /produtos/importar
  *
  * Como o backend não devolve o registro gravado, cada escrita é confirmada por
  * uma nova consulta antes de atualizar o estado da aplicação.
@@ -93,6 +94,25 @@ export async function updateProduct(product) {
   }
 
   return { updated, products }
+}
+
+export async function deleteProduct(productId) {
+  if (productId === undefined || productId === null || productId === '') {
+    throw new ApiError('O produto não tem id. Não é possível excluir o registro.')
+  }
+
+  await apiClient.delete('/excluirProduto', { id: productId })
+
+  const products = await listProducts()
+  const stillThere = products.some((item) => String(item.id) === String(productId))
+
+  if (stillThere) {
+    throw new ApiError(
+      'O backend respondeu à requisição, mas o produto continua na consulta. Verifique os dados no banco.',
+    )
+  }
+
+  return { products }
 }
 
 export async function importProducts(products = []) {
