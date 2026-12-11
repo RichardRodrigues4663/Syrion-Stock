@@ -8,11 +8,9 @@ import './ChatWindow.css'
 export default function ChatWindow() {
   const {
     messages,
-    context,
-    conversations,
-    activeConversationId,
-    selectConversation,
-    newConversation,
+    isTyping,
+    pageContext,
+    startNewConversation,
     closePanel,
     error,
     clearError,
@@ -29,7 +27,7 @@ export default function ChatWindow() {
             <p className="chat-window__title">SYRION Intelligence</p>
             <p className="chat-window__context">
               <span className="chat-window__context-dot" aria-hidden="true" />
-              {context.moduleLabel} · {context.pageLabel}
+              SYRION Stock · {pageContext.pageLabel}
             </p>
           </div>
         </div>
@@ -38,11 +36,12 @@ export default function ChatWindow() {
           <button
             type="button"
             className="chat-window__action"
-            onClick={newConversation}
+            onClick={startNewConversation}
+            disabled={messages.length === 0}
             aria-label="Nova conversa"
             title="Nova conversa"
           >
-            <Icon name="plus" size={17} />
+            <Icon name="refresh" size={17} />
           </button>
           <button
             type="button"
@@ -55,25 +54,6 @@ export default function ChatWindow() {
           </button>
         </div>
       </header>
-
-      <div className="chat-window__conversations">
-        <Icon name="history" size={14} />
-        <select
-          className="chat-window__select"
-          value={activeConversationId}
-          onChange={(event) => selectConversation(event.target.value)}
-          aria-label="Selecionar conversa"
-        >
-          {conversations.map((conversation) => (
-            <option key={conversation.id} value={conversation.id}>
-              {conversation.title || 'Nova conversa'}
-            </option>
-          ))}
-        </select>
-        <span className="chat-window__count">
-          {conversations.length} {conversations.length === 1 ? 'conversa' : 'conversas'}
-        </span>
-      </div>
 
       <div className="chat-window__body">
         {messages.length === 0 ? (
@@ -89,7 +69,7 @@ export default function ChatWindow() {
             <SuggestedPrompts />
           </div>
         ) : (
-          <MessageList messages={messages} />
+          <MessageList messages={messages} isTyping={isTyping} />
         )}
       </div>
 

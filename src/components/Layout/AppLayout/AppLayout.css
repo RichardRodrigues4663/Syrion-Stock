@@ -13,11 +13,12 @@
 .app-shell__content {
   flex: 1;
   width: 100%;
-  max-width: 1440px;
-  padding: 26px 28px 96px;
+  max-width: var(--sy-content-max);
+  margin-inline: auto;
+  padding: clamp(24px, 1.8vw, 40px) var(--sy-gutter) 96px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: clamp(20px, 1.4vw, 28px);
 }
 
 @media (max-width: 1024px) {
@@ -26,6 +27,6 @@
   }
 
   .app-shell__content {
-    padding: 20px 18px 96px;
+    padding-bottom: 96px;
   }
 }

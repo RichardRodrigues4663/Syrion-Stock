@@ -16,6 +16,23 @@ const QUANTITY_LABEL = {
   ajuste: 'Novo saldo do produto',
 }
 
+/**
+ * Saldo que o backend deveria gravar depois da movimentação.
+ * Serve só para conferência na tela; o valor oficial continua no backend.
+ */
+function calculatePreviewStock(product, type, rawQuantity) {
+  if (!product || rawQuantity === '') return null
+
+  const quantity = Number(rawQuantity)
+  if (!Number.isFinite(quantity)) return null
+
+  const currentStock = Number(product.EstoqueAtual) || 0
+
+  if (type === 'entrada') return currentStock + quantity
+  if (type === 'saida') return currentStock - quantity
+  return quantity
+}
+
 export default function MovementFormModal({ products, onClose, onSubmit }) {
   const [form, setForm] = useState({
     productId: products[0]?.id ?? '',
@@ -29,16 +46,9 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
   const quantity = Number(form.quantity)
   const currentStock = Number(product?.EstoqueAtual) || 0
 
-  const preview =
-    product && form.quantity !== '' && Number.isFinite(quantity)
-      ? form.type === 'entrada'
-        ? currentStock + quantity
-        : form.type === 'saida'
-          ? currentStock - quantity
-          : quantity
-      : null
+  const preview = calculatePreviewStock(product, form.type, form.quantity)
 
-  const handleSubmit = (event) => {
+  const submitForm = (event) => {
     event.preventDefault()
     setError('')
 
@@ -80,7 +90,7 @@ export default function MovementFormModal({ products, onClose, onSubmit }) {
         </>
       }
     >
-      <form id="movement-form" className="d-grid gap-3" onSubmit={handleSubmit} noValidate>
+      <form id="movement-form" className="d-grid gap-3" onSubmit={submitForm} noValidate>
         <Field label="Tipo de movimentação">
           <div className="btn-group w-100" role="group" aria-label="Tipo de movimentação">
             {MOVEMENT_TYPES.map((type) => (

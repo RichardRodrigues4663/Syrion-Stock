@@ -45,6 +45,8 @@
   --sy-transition: 180ms ease;
 
   /* Layout */
+  --sy-content-max: 1680px;
+  --sy-gutter: clamp(20px, 2.4vw, 48px);
   --sy-sidebar-width: 264px;
   --sy-topbar-height: 68px;
   --sy-assistant-width: 424px;

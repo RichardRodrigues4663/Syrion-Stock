@@ -1,17 +1,17 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import useAssistant from './useAssistant'
 
 /**
- * Publica no assistente o contexto da página atual.
- * Envie apenas dados de navegação/filtro — nunca informações sensíveis.
+ * Publica no assistente qual página está aberta e quais registros ela mostra.
+ * Só dados de navegação e filtro são enviados, nunca informação sensível.
  */
-export default function useAssistantPageContext(config) {
+export default function useAssistantPageContext({ path, recordIds = [], filters = {} }) {
   const { setPageContext } = useAssistant()
-  const serialized = JSON.stringify(config ?? {})
 
-  const value = useMemo(() => JSON.parse(serialized), [serialized])
+  // Compara a configuração como texto para não atualizar o assistente a cada render.
+  const configKey = JSON.stringify({ path, recordIds, filters })
 
   useEffect(() => {
-    setPageContext(value)
-  }, [setPageContext, value])
+    setPageContext(JSON.parse(configKey))
+  }, [configKey, setPageContext])
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Badge from '../../components/Ui/Badge/Badge'
 import Button from '../../components/Ui/Button/Button'
 import ConfirmDialog from '../../components/Ui/ConfirmDialog/ConfirmDialog'
@@ -36,61 +36,67 @@ function createRequestProtocol(date) {
 }
 
 export default function ReplenishmentPage() {
-  const { products, loading, error, refresh } = useStock()
+  const { products, loading, error, reloadProducts } = useStock()
   const [priority, setPriority] = useState('all')
   const [selectedIds, setSelectedIds] = useState([])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [request, setRequest] = useState(null)
 
-  const lowStock = useMemo(() => getLowStockProducts(products), [products])
-  const critical = lowStock.filter(
+  const lowStockProducts = getLowStockProducts(products)
+  const criticalProducts = lowStockProducts.filter(
     (product) => getReplenishmentPriority(product) === 'critical',
   )
 
-  const filtered = useMemo(
-    () =>
-      priority === 'all'
-        ? lowStock
-        : lowStock.filter((product) => getReplenishmentPriority(product) === priority),
-    [lowStock, priority],
+  let visibleProducts = lowStockProducts
+
+  if (priority !== 'all') {
+    visibleProducts = lowStockProducts.filter(
+      (product) => getReplenishmentPriority(product) === priority,
+    )
+  }
+
+  const selectedProducts = lowStockProducts.filter((product) =>
+    selectedIds.includes(product.id),
   )
 
-  const selectedProducts = useMemo(
-    () => lowStock.filter((product) => selectedIds.includes(product.id)),
-    [lowStock, selectedIds],
+  const estimatedTotal = lowStockProducts.reduce(
+    (total, product) => total + getReorderCost(product),
+    0,
   )
 
-  const estimatedTotal = lowStock.reduce((total, product) => total + getReorderCost(product), 0)
   const selectedTotal = selectedProducts.reduce(
     (total, product) => total + getReorderCost(product),
     0,
   )
 
-  const allFilteredSelected =
-    filtered.length > 0 && filtered.every((product) => selectedIds.includes(product.id))
+  const allVisibleSelected =
+    visibleProducts.length > 0 &&
+    visibleProducts.every((product) => selectedIds.includes(product.id))
 
-  const toggleProduct = (productId) => {
-    setSelectedIds((current) =>
-      current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : [...current, productId],
-    )
-  }
-
-  const toggleAll = () => {
-    if (allFilteredSelected) {
-      setSelectedIds((current) =>
-        current.filter((id) => !filtered.some((product) => product.id === id)),
-      )
+  function toggleProduct(productId) {
+    if (selectedIds.includes(productId)) {
+      setSelectedIds((current) => current.filter((id) => id !== productId))
       return
     }
 
-    setSelectedIds((current) => [
-      ...new Set([...current, ...filtered.map((product) => product.id)]),
-    ])
+    setSelectedIds((current) => [...current, productId])
   }
 
-  const registerRequest = () => {
+  function toggleAll() {
+    if (allVisibleSelected) {
+      const visibleIds = visibleProducts.map((product) => product.id)
+      setSelectedIds((current) => current.filter((id) => !visibleIds.includes(id)))
+      return
+    }
+
+    const newIds = visibleProducts
+      .map((product) => product.id)
+      .filter((id) => !selectedIds.includes(id))
+
+    setSelectedIds((current) => [...current, ...newIds])
+  }
+
+  function registerRequest() {
     const now = new Date()
 
     setRequest({
@@ -104,12 +110,8 @@ export default function ReplenishmentPage() {
   }
 
   useAssistantPageContext({
-    module: 'stock',
-    moduleLabel: 'SYRION Stock',
-    page: 'replenishment',
-    pageLabel: 'Reposição',
     path: '/reposicao',
-    recordIds: lowStock.map((product) => product.id),
+    recordIds: lowStockProducts.map((product) => product.id),
     filters: { priority, selectedCount: selectedProducts.length },
   })
 
@@ -146,17 +148,22 @@ export default function ReplenishmentPage() {
     {
       key: 'estoque',
       header: 'Cobertura',
-      render: (product) => (
-        <div className="replenishment-page__coverage">
-          <span>
-            {product.EstoqueAtual} / {product.EstoqueMin} {product.unidade}
-          </span>
-          <ProgressBar
-            value={getStockLevel(product)}
-            tone={Number(product.EstoqueAtual) <= 0 ? 'danger' : 'warning'}
-          />
-        </div>
-      ),
+      render: (product) => {
+        let tone = 'warning'
+
+        if (Number(product.EstoqueAtual) <= 0) {
+          tone = 'danger'
+        }
+
+        return (
+          <div className="replenishment-page__coverage">
+            <span>
+              {product.EstoqueAtual} / {product.EstoqueMin} {product.unidade}
+            </span>
+            <ProgressBar value={getStockLevel(product)} tone={tone} />
+          </div>
+        )
+      },
     },
     {
       key: 'sugestao',
@@ -177,9 +184,7 @@ export default function ReplenishmentPage() {
       key: 'priority',
       header: 'Prioridade',
       render: (product) => {
-        const meta =
-          REPLENISHMENT_PRIORITY_META[getReplenishmentPriority(product)] ??
-          REPLENISHMENT_PRIORITY_META.medium
+        const meta = REPLENISHMENT_PRIORITY_META[getReplenishmentPriority(product)]
         return <Badge tone={meta.tone}>{meta.label}</Badge>
       },
     },
@@ -193,13 +198,13 @@ export default function ReplenishmentPage() {
         description="Identifique itens abaixo do mínimo, monte o pedido e acompanhe o investimento estimado."
       />
 
-      <StateNotice loading={loading} error={error} onRetry={refresh} />
+      <StateNotice loading={loading} error={error} onRetry={reloadProducts} />
 
       <section className="row g-3" aria-label="Indicadores de reposição">
         <div className="col-12 col-md-4">
           <StatCard
             label="Itens para repor"
-            value={formatNumber(lowStock.length)}
+            value={formatNumber(lowStockProducts.length)}
             hint="Abaixo do estoque mínimo"
             icon="alert"
             tone="warning"
@@ -208,7 +213,7 @@ export default function ReplenishmentPage() {
         <div className="col-12 col-md-4">
           <StatCard
             label="Prioridade crítica"
-            value={formatNumber(critical.length)}
+            value={formatNumber(criticalProducts.length)}
             hint="Sem estoque ou abaixo de 50% do mínimo"
             icon="shield"
             tone="danger"
@@ -230,8 +235,8 @@ export default function ReplenishmentPage() {
           <Panel
             flush
             title="Produtos que precisam de reposição"
-            subtitle={`${filtered.length} ${
-              filtered.length === 1 ? 'item exibido' : 'itens exibidos'
+            subtitle={`${visibleProducts.length} ${
+              visibleProducts.length === 1 ? 'item exibido' : 'itens exibidos'
             } · selecione para montar o pedido`}
             actions={
               <div className="d-flex flex-wrap align-items-center gap-2">
@@ -251,9 +256,9 @@ export default function ReplenishmentPage() {
                   variant="secondary"
                   size="sm"
                   onClick={toggleAll}
-                  disabled={filtered.length === 0}
+                  disabled={visibleProducts.length === 0}
                 >
-                  {allFilteredSelected ? 'Limpar seleção' : 'Selecionar todos'}
+                  {allVisibleSelected ? 'Limpar seleção' : 'Selecionar todos'}
                 </Button>
               </div>
             }
@@ -261,7 +266,7 @@ export default function ReplenishmentPage() {
             <DataTable
               compact
               columns={columns}
-              rows={filtered}
+              rows={visibleProducts}
               emptyTitle="Nenhum produto precisa de reposição"
               emptyMessage="O estoque está acima do ponto mínimo para os filtros selecionados."
               emptyIcon="check"

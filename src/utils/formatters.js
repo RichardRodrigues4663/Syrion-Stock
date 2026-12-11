@@ -34,13 +34,6 @@ export function formatNumber(value) {
   return numberFormatter.format(Number.isFinite(Number(value)) ? Number(value) : 0)
 }
 
-export function formatCompact(value) {
-  return new Intl.NumberFormat('pt-BR', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(Number(value) || 0)
-}
-
 export function formatDate(value) {
   const date = toDate(value)
   return date ? dateFormatter.format(date).replace('.', '') : '—'
@@ -57,15 +50,15 @@ export function formatMonthShort(value) {
 }
 
 export function formatPercent(value) {
-  return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(Number(value) || 0)}%`
+  const formatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+  return `${formatter.format(Number(value) || 0)}%`
 }
 
+/**
+ * Chave de mês no formato `2026-12`, usada para agrupar movimentações.
+ */
 export function toMonthKey(value) {
   const date = toDate(value)
   if (!date) return ''
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
-export function pluralize(count, singular, plural) {
-  return count === 1 ? singular : plural
 }

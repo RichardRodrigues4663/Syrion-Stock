@@ -7,7 +7,7 @@
   justify-content: space-between;
   gap: 18px;
   min-height: var(--sy-topbar-height);
-  padding: 12px 28px;
+  padding: 12px var(--sy-gutter);
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--sy-border);
@@ -109,9 +109,19 @@
   color: var(--sy-text-soft);
 }
 
+/* Em telas grandes a barra acompanha a margem do conteúdo centralizado. */
+@media (min-width: 1025px) {
+  .topbar {
+    padding-inline: max(
+      var(--sy-gutter),
+      calc((100% - var(--sy-content-max)) / 2 + var(--sy-gutter))
+    );
+  }
+}
+
 @media (max-width: 1024px) {
   .topbar {
-    padding: 12px 18px;
+    padding: 12px var(--sy-gutter);
   }
 
   .topbar__menu {

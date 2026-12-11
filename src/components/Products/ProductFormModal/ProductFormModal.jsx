@@ -17,7 +17,7 @@ const EMPTY_FORM = {
   EstoqueMin: '',
 }
 
-function buildInitialState(product) {
+function buildInitialForm(product) {
   if (!product) return { ...EMPTY_FORM }
 
   return {
@@ -45,17 +45,17 @@ export default function ProductFormModal({
   saving = false,
   submitError = '',
 }) {
-  const [form, setForm] = useState(() => buildInitialState(product))
+  const [form, setForm] = useState(() => buildInitialForm(product))
   const [errors, setErrors] = useState({})
 
-  const update = (field) => (event) => {
+  const changeField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
   }
 
   const fieldClass = (name, base = 'form-control') =>
     `${base}${errors[name] ? ' is-invalid' : ''}`
 
-  const validate = () => {
+  const validateForm = () => {
     const next = {}
 
     if (!form.nome.trim()) next.nome = 'Informe o nome do produto.'
@@ -83,9 +83,9 @@ export default function ProductFormModal({
     return next
   }
 
-  const handleSubmit = (event) => {
+  const submitForm = (event) => {
     event.preventDefault()
-    const nextErrors = validate()
+    const nextErrors = validateForm()
     setErrors(nextErrors)
 
     if (Object.keys(nextErrors).length > 0) return
@@ -126,7 +126,7 @@ export default function ProductFormModal({
         </>
       }
     >
-      <form id="product-form" className="row g-3" onSubmit={handleSubmit} noValidate>
+      <form id="product-form" className="row g-3" onSubmit={submitForm} noValidate>
         {submitError ? (
           <div className="col-12">
             <div className="alert alert-danger mb-0" role="alert">
@@ -141,7 +141,7 @@ export default function ProductFormModal({
               id="product-name"
               className={fieldClass('nome')}
               value={form.nome}
-              onChange={update('nome')}
+              onChange={changeField('nome')}
               placeholder="Ex.: Café Torrado 500g"
               aria-invalid={Boolean(errors.nome)}
             />
@@ -159,7 +159,7 @@ export default function ProductFormModal({
               id="product-sku"
               className={fieldClass('SKU')}
               value={form.SKU}
-              onChange={update('SKU')}
+              onChange={changeField('SKU')}
               placeholder="Ex.: CAF-500-003"
               aria-invalid={Boolean(errors.SKU)}
             />
@@ -178,7 +178,7 @@ export default function ProductFormModal({
               className={fieldClass('categoria')}
               list="product-category-options"
               value={form.categoria}
-              onChange={update('categoria')}
+              onChange={changeField('categoria')}
               placeholder="Ex.: Bebidas"
               aria-invalid={Boolean(errors.categoria)}
             />
@@ -196,7 +196,7 @@ export default function ProductFormModal({
               id="product-unit"
               className="form-select"
               value={form.unidade}
-              onChange={update('unidade')}
+              onChange={changeField('unidade')}
             >
               {UNIT_OPTIONS.map((unit) => (
                 <option key={unit} value={unit}>
@@ -213,7 +213,7 @@ export default function ProductFormModal({
               id="product-location"
               className="form-control"
               value={form.localizacao}
-              onChange={update('localizacao')}
+              onChange={changeField('localizacao')}
               placeholder="Ex.: A1-01"
             />
           </Field>
@@ -228,7 +228,7 @@ export default function ProductFormModal({
               step="0.01"
               className={fieldClass('cstUnit')}
               value={form.cstUnit}
-              onChange={update('cstUnit')}
+              onChange={changeField('cstUnit')}
               aria-invalid={Boolean(errors.cstUnit)}
             />
           </Field>
@@ -243,7 +243,7 @@ export default function ProductFormModal({
               step="0.01"
               className={fieldClass('PrecoVenda')}
               value={form.PrecoVenda}
-              onChange={update('PrecoVenda')}
+              onChange={changeField('PrecoVenda')}
               aria-invalid={Boolean(errors.PrecoVenda)}
             />
           </Field>
@@ -258,7 +258,7 @@ export default function ProductFormModal({
               step="1"
               className={fieldClass('EstoqueAtual')}
               value={form.EstoqueAtual}
-              onChange={update('EstoqueAtual')}
+              onChange={changeField('EstoqueAtual')}
               aria-invalid={Boolean(errors.EstoqueAtual)}
             />
           </Field>
@@ -278,7 +278,7 @@ export default function ProductFormModal({
               step="1"
               className={fieldClass('EstoqueMin')}
               value={form.EstoqueMin}
-              onChange={update('EstoqueMin')}
+              onChange={changeField('EstoqueMin')}
               aria-invalid={Boolean(errors.EstoqueMin)}
             />
           </Field>

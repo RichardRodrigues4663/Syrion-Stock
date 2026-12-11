@@ -1,5 +1,5 @@
 .movement-trend-chart {
   position: relative;
-  height: 250px;
+  height: clamp(250px, 20vh, 360px);
   min-width: 0;
 }

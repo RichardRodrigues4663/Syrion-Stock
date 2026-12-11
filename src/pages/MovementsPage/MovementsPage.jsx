@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Badge from '../../components/Ui/Badge/Badge'
 import Button from '../../components/Ui/Button/Button'
 import DataTable from '../../components/Ui/DataTable/DataTable'
@@ -11,11 +11,7 @@ import MovementFormModal from '../../components/Movements/MovementFormModal/Move
 import useStock from '../../hooks/useStock'
 import useAssistantPageContext from '../../features/assistant/hooks/useAssistantPageContext'
 import { formatDateTime, formatNumber } from '../../utils/formatters'
-import {
-  getMovementTotals,
-  MOVEMENT_TYPE_META,
-  sortMovements,
-} from '../../utils/inventory'
+import { getMovementTotals, MOVEMENT_TYPE_META, sortMovements } from '../../utils/inventory'
 import './MovementsPage.css'
 
 const TYPE_FILTERS = [
@@ -31,50 +27,45 @@ const SUMMARY = [
   { key: 'adjustments', label: 'Ajustes no mês', icon: 'refresh', tone: 'info' },
 ]
 
+function findProduct(products, productId) {
+  return products.find((product) => String(product.id) === String(productId))
+}
+
 export default function MovementsPage() {
-  const { movements, products, registerMovement, loading, error, refresh } = useStock()
+  const { movements, products, registerMovement, loading, error, reloadProducts } = useStock()
   const [type, setType] = useState('all')
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
 
-  const totals = useMemo(() => getMovementTotals(movements), [movements])
-  const sorted = useMemo(() => sortMovements(movements), [movements])
+  const monthTotals = getMovementTotals(movements)
+  const sortedMovements = sortMovements(movements)
 
-  const counts = useMemo(
-    () => ({
-      all: movements.length,
-      entrada: movements.filter((movement) => movement.type === 'entrada').length,
-      saida: movements.filter((movement) => movement.type === 'saida').length,
-      ajuste: movements.filter((movement) => movement.type === 'ajuste').length,
-    }),
-    [movements],
-  )
+  const typeCounts = {
+    all: movements.length,
+    entrada: movements.filter((movement) => movement.type === 'entrada').length,
+    saida: movements.filter((movement) => movement.type === 'saida').length,
+    ajuste: movements.filter((movement) => movement.type === 'ajuste').length,
+  }
 
-  const filteredMovements = useMemo(() => {
-    const term = search.trim().toLowerCase()
+  const searchTerm = search.trim().toLowerCase()
 
-    return sorted.filter((movement) => {
-      const product = products.find(
-        (item) => String(item.id) === String(movement.productId),
-      )
-      const matchesType = type === 'all' || movement.type === type
-      const matchesTerm =
-        !term ||
-        String(product?.nome ?? '').toLowerCase().includes(term) ||
-        String(product?.SKU ?? '').toLowerCase().includes(term) ||
-        movement.reason.toLowerCase().includes(term)
+  const visibleMovements = sortedMovements.filter((movement) => {
+    const product = findProduct(products, movement.productId)
+    const reason = String(movement.reason ?? '').toLowerCase()
 
-      return matchesType && matchesTerm
-    })
-  }, [sorted, products, type, search])
+    const matchesType = type === 'all' || movement.type === type
+    const matchesSearch =
+      !searchTerm ||
+      String(product?.nome ?? '').toLowerCase().includes(searchTerm) ||
+      String(product?.SKU ?? '').toLowerCase().includes(searchTerm) ||
+      reason.includes(searchTerm)
+
+    return matchesType && matchesSearch
+  })
 
   useAssistantPageContext({
-    module: 'stock',
-    moduleLabel: 'SYRION Stock',
-    page: 'movements',
-    pageLabel: 'Movimentações',
     path: '/movimentacoes',
-    recordIds: filteredMovements.slice(0, 10).map((movement) => movement.id),
+    recordIds: visibleMovements.slice(0, 10).map((movement) => movement.id),
     filters: { type, search },
   })
 
@@ -92,9 +83,8 @@ export default function MovementsPage() {
       key: 'produto',
       header: 'Produto',
       render: (movement) => {
-        const product = products.find(
-          (item) => String(item.id) === String(movement.productId),
-        )
+        const product = findProduct(products, movement.productId)
+
         return (
           <div className="movements-page__cell">
             <span className="movements-page__name">{product?.nome ?? 'Produto removido'}</span>
@@ -117,6 +107,7 @@ export default function MovementsPage() {
       align: 'right',
       render: (movement) => {
         const meta = MOVEMENT_TYPE_META[movement.type] ?? MOVEMENT_TYPE_META.ajuste
+
         return (
           <span className={`movements-page__quantity movements-page__quantity--${meta.tone}`}>
             {movement.quantity > 0 ? '+' : ''}
@@ -156,7 +147,7 @@ export default function MovementsPage() {
         }
       />
 
-      <StateNotice loading={loading} error={error} onRetry={refresh} />
+      <StateNotice loading={loading} error={error} onRetry={reloadProducts} />
 
       <div className="alert alert-warning d-flex gap-2 small mb-0" role="note">
         <Icon name="alert" size={16} className="flex-shrink-0 mt-1" />
@@ -180,7 +171,7 @@ export default function MovementsPage() {
                 <div>
                   <span className="small text-secondary">{item.label}</span>
                   <strong className="d-block fs-5 fw-bold lh-sm">
-                    {formatNumber(totals[item.key])}
+                    {formatNumber(monthTotals[item.key])}
                   </strong>
                 </div>
               </div>
@@ -205,7 +196,7 @@ export default function MovementsPage() {
               >
                 {filter.label}
                 <span className="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1">
-                  {counts[filter.value]}
+                  {typeCounts[filter.value]}
                 </span>
               </button>
             ))}
@@ -221,7 +212,7 @@ export default function MovementsPage() {
 
         <DataTable
           columns={columns}
-          rows={filteredMovements}
+          rows={visibleMovements}
           emptyTitle="Nenhuma movimentação encontrada"
           emptyMessage="Ajuste os filtros ou registre uma nova movimentação."
           emptyIcon="transfer"

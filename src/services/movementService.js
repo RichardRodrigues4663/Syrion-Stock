@@ -3,9 +3,9 @@ import { generateId } from '../utils/id'
 /**
  * Serviços de movimentações.
  *
- * O backend ainda não oferece rotas de movimentação. Esta camada apenas valida
- * a operação e calcula o saldo de referência; nenhum saldo é gravado no banco.
- * O estoque definitivo continua sendo responsabilidade do backend.
+ * O backend ainda não tem rotas de movimentação. Esta função só valida a
+ * operação e monta o registro. Nenhum saldo é gravado: o estoque definitivo
+ * continua sendo responsabilidade do backend.
  */
 export function registerMovement({ product, type, quantity, reason, user = 'Ana Ribeiro' }) {
   if (!product) {
@@ -28,28 +28,31 @@ export function registerMovement({ product, type, quantity, reason, user = 'Ana 
     }
   }
 
-  const delta =
-    type === 'entrada'
-      ? numericQuantity
-      : type === 'saida'
-        ? -numericQuantity
-        : numericQuantity - currentStock
+  let difference = 0
 
-  const nextStock = currentStock + delta
+  if (type === 'entrada') {
+    difference = numericQuantity
+  }
 
-  if (nextStock < 0) {
+  if (type === 'saida') {
+    difference = -numericQuantity
+  }
+
+  if (type === 'ajuste') {
+    difference = numericQuantity - currentStock
+  }
+
+  if (currentStock + difference < 0) {
     return { ok: false, error: 'A movimentação deixaria o estoque negativo.' }
   }
 
   return {
     ok: true,
-    nextStock,
-    persisted: false,
     movement: {
       id: generateId('mov'),
       productId: product.id,
       type,
-      quantity: delta,
+      quantity: difference,
       reason: reason?.trim() || 'Movimentação manual',
       user,
       createdAt: new Date().toISOString(),

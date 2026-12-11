@@ -1,6 +1,5 @@
 import Icon from '../../../../components/Ui/Icon/Icon'
 import ResponseCards from '../ResponseCards/ResponseCards'
-import TypingIndicator from '../TypingIndicator/TypingIndicator'
 import './MessageBubble.css'
 
 function formatTime(value) {
@@ -12,7 +11,6 @@ function formatTime(value) {
 
 export default function MessageBubble({ message }) {
   const isAssistant = message.role === 'assistant'
-  const isStreaming = message.status === 'streaming'
 
   return (
     <div className={`message message--${isAssistant ? 'assistant' : 'user'}`}>
@@ -23,29 +21,11 @@ export default function MessageBubble({ message }) {
       ) : null}
 
       <div className="message__content">
-        <div
-          className={`message__bubble${isStreaming ? ' is-streaming' : ''}${
-            message.status === 'error' ? ' is-error' : ''
-          }`}
-        >
-          {isAssistant && !message.text && isStreaming ? (
-            <TypingIndicator />
-          ) : (
-            <>
-              {message.text ? <p className="message__text">{message.text}</p> : null}
-              {isStreaming ? <span className="message__caret" aria-hidden="true" /> : null}
-              {message.status === 'error' ? (
-                <span className="message__error">
-                  <Icon name="alert" size={13} /> Falha ao consultar o assistente
-                </span>
-              ) : null}
-            </>
-          )}
+        <div className="message__bubble">
+          <p className="message__text">{message.text}</p>
         </div>
 
-        {message.blocks?.length > 0 ? (
-          <ResponseCards blocks={message.blocks} />
-        ) : null}
+        {message.blocks.length > 0 ? <ResponseCards blocks={message.blocks} /> : null}
 
         <span className="message__meta">
           {isAssistant ? 'SYRION Intelligence' : 'Você'} · {formatTime(message.createdAt)}

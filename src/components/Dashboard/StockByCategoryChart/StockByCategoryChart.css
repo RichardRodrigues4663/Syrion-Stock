@@ -6,7 +6,7 @@
 
 .category-chart__canvas {
   position: relative;
-  height: 168px;
+  height: clamp(168px, 14vh, 240px);
 }
 
 .category-chart__center {

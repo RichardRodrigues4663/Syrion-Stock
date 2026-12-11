@@ -4,12 +4,12 @@ import useAssistant from '../../hooks/useAssistant'
 import './MessageInput.css'
 
 export default function MessageInput() {
-  const { sendMessage, isStreaming, cancelStream } = useAssistant()
+  const { sendMessage, isTyping } = useAssistant()
   const [value, setValue] = useState('')
 
   const submit = () => {
     const text = value.trim()
-    if (!text || isStreaming) return
+    if (!text || isTyping) return
 
     sendMessage(text)
     setValue('')
@@ -39,28 +39,18 @@ export default function MessageInput() {
           placeholder="Pergunte sobre produtos, movimentações ou reposição..."
           aria-label="Mensagem para o SYRION Intelligence"
         />
-        {isStreaming ? (
-          <button
-            type="button"
-            className="message-input__stop"
-            onClick={cancelStream}
-            aria-label="Interromper resposta"
-          >
-            <span aria-hidden="true" />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            className="message-input__send"
-            disabled={!value.trim()}
-            aria-label="Enviar mensagem"
-          >
-            <Icon name="send" size={17} />
-          </button>
-        )}
+        <button
+          type="submit"
+          className="message-input__send"
+          disabled={!value.trim() || isTyping}
+          aria-label="Enviar mensagem"
+        >
+          <Icon name="send" size={17} />
+        </button>
       </form>
       <p className="message-input__hint">
-        As respostas usam dados demonstrativos. Confirme ações antes de aplicá-las.
+        As respostas são geradas no navegador com os dados do inventário. Confirme ações
+        antes de aplicá-las.
       </p>
     </div>
   )

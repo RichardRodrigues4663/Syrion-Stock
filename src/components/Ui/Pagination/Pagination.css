@@ -1,0 +1,109 @@
+.sy-pagination {
+  gap: 8px;
+}
+
+.sy-pagination__count {
+  font-size: 11.5px;
+  color: var(--sy-text-soft);
+  white-space: nowrap;
+}
+
+.sy-pagination__select {
+  width: auto;
+  border-color: var(--sy-border);
+  border-radius: var(--sy-radius-sm);
+  background-color: var(--sy-surface-soft);
+  color: var(--sy-text-muted);
+  font-size: 11.5px;
+  padding: 3px 26px 3px 8px;
+}
+
+.sy-pagination__select:focus {
+  border-color: var(--sy-brand-border);
+  box-shadow: 0 0 0 3px var(--sy-brand-soft);
+}
+
+.sy-pagination__button {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--sy-border);
+  border-radius: 50%;
+  background: var(--sy-surface);
+  color: var(--sy-text-muted);
+  transition: background var(--sy-transition), border-color var(--sy-transition),
+    color var(--sy-transition);
+}
+
+.sy-pagination__button:hover:not(:disabled) {
+  background: var(--sy-brand-soft);
+  border-color: var(--sy-brand-border);
+  color: var(--sy-brand-strong);
+}
+
+.sy-pagination__button:focus-visible {
+  outline: 2px solid var(--sy-brand);
+  outline-offset: 2px;
+}
+
+.sy-pagination__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* A seta é a mesma dos dois lados; a da esquerda aponta para trás. */
+.sy-pagination__button--prev .sy-icon {
+  transform: rotate(180deg);
+}
+
+.sy-pagination__page {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--sy-border);
+  border-radius: 999px;
+  background: var(--sy-surface-soft);
+}
+
+.sy-pagination__label {
+  font-size: 11.5px;
+  color: var(--sy-text-soft);
+}
+
+.sy-pagination__input {
+  width: 3rem;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--sy-text);
+}
+
+.sy-pagination__input:focus {
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Esconde as setinhas do input numérico. */
+.sy-pagination__input::-webkit-outer-spin-button,
+.sy-pagination__input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.sy-pagination__input[type='number'] {
+  appearance: textfield;
+}
+
+@media (max-width: 640px) {
+  .sy-pagination {
+    justify-content: center !important;
+  }
+}

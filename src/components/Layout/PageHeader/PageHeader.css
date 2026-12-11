@@ -20,16 +20,22 @@
 
 .page-header__title {
   margin-top: 4px;
-  font-size: 24px;
+  font-size: clamp(24px, 1.5vw, 30px);
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .page-header__description {
   margin-top: 5px;
-  max-width: 640px;
+  max-width: 720px;
   font-size: 13.5px;
   color: var(--sy-text-muted);
+}
+
+@media (min-width: 1600px) {
+  .page-header__description {
+    font-size: 14px;
+  }
 }
 
 .page-header__actions {

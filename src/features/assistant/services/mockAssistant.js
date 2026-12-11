@@ -1,9 +1,4 @@
-import {
-  formatCurrency,
-  formatDate,
-  formatNumber,
-  formatPercent,
-} from '../../../utils/formatters'
+import { formatCurrency, formatDate, formatNumber, formatPercent } from '../../../utils/formatters'
 import {
   getCategoryBreakdown,
   getLowStockProducts,
@@ -18,13 +13,19 @@ import {
   sumStockValue,
 } from '../../../utils/inventory'
 
+/**
+ * Respostas do SYRION Intelligence.
+ *
+ * O backend ainda não tem rota de assistente, então a resposta é montada aqui,
+ * com os dados que o front-end já recebeu da API. Quando a rota existir, basta
+ * trocar `respondToMessage` por uma chamada HTTP: os componentes não mudam.
+ */
+
 const MAX_ROWS = 6
 
 function productName(products, productId) {
-  return (
-    products.find((product) => String(product.id) === String(productId))?.nome ??
-    'Produto removido'
-  )
+  const product = products.find((item) => String(item.id) === String(productId))
+  return product?.nome ?? 'Produto removido'
 }
 
 function stockLabel(product) {
@@ -37,7 +38,7 @@ function minimumLabel(product) {
 
 function lowStockResponse({ products, context }) {
   const lowStock = getLowStockProducts(products)
-  const blocked = lowStock.filter((product) => getStockQuantity(product) <= 0).length
+  const withoutStock = lowStock.filter((product) => getStockQuantity(product) <= 0).length
 
   if (lowStock.length === 0) {
     return {
@@ -53,29 +54,31 @@ function lowStockResponse({ products, context }) {
     }
   }
 
+  const itemLabel = lowStock.length === 1 ? 'produto que precisa' : 'produtos que precisam'
+  let text = `Encontrei ${lowStock.length} ${itemLabel} de reposição.`
+
+  if (context?.pageLabel) {
+    text += ` Você está em ${context.pageLabel}.`
+  }
+
+  if (withoutStock > 0) {
+    text += ` ${withoutStock} sem estoque.`
+  }
+
+  const estimatedCost = lowStock.reduce(
+    (total, product) => total + getSuggestedQuantity(product) * (Number(product.cstUnit) || 0),
+    0,
+  )
+
   return {
-    text: `Encontrei ${lowStock.length} ${
-      lowStock.length === 1 ? 'produto que precisa' : 'produtos que precisam'
-    } de reposição${context?.pageLabel ? ` enquanto você está em ${context.pageLabel}` : ''}. ${
-      blocked > 0 ? `${blocked} sem estoque.` : ''
-    }`,
+    text,
     blocks: [
       {
         type: 'metrics',
         items: [
           { label: 'Itens em alerta', value: formatNumber(lowStock.length), tone: 'warning' },
-          { label: 'Sem estoque', value: formatNumber(blocked), tone: 'danger' },
-          {
-            label: 'Custo estimado',
-            value: formatCurrency(
-              lowStock.reduce(
-                (total, product) =>
-                  total + getSuggestedQuantity(product) * (Number(product.cstUnit) || 0),
-                0,
-              ),
-            ),
-            tone: 'brand',
-          },
+          { label: 'Sem estoque', value: formatNumber(withoutStock), tone: 'danger' },
+          { label: 'Custo estimado', value: formatCurrency(estimatedCost), tone: 'brand' },
         ],
       },
       {
@@ -103,12 +106,10 @@ function lowStockResponse({ products, context }) {
         title: 'Prioridade sugerida',
         text: lowStock
           .slice(0, 2)
-          .map(
-            (product) =>
-              `${product.nome} (${
-                getReplenishmentPriority(product) === 'critical' ? 'crítico' : 'alto'
-              })`,
-          )
+          .map((product) => {
+            const priority = getReplenishmentPriority(product)
+            return `${product.nome} (${priority === 'critical' ? 'crítico' : 'alto'})`
+          })
           .join(' · '),
       },
     ],
@@ -171,7 +172,7 @@ function recentMovementsResponse({ movements, products }) {
   return {
     text: `Nesta sessão registramos ${formatNumber(
       totals.entries,
-    )} unidades de entrada e ${formatNumber(totals.exits)} de saída. O backend ainda não possui rota de movimentações.`,
+    )} unidades de entrada e ${formatNumber(totals.exits)} de saída. O backend ainda não tem rota de movimentações.`,
     blocks: [
       {
         type: 'metrics',
@@ -205,11 +206,16 @@ function recentMovementsResponse({ movements, products }) {
 function categorySummaryResponse({ products, categories }) {
   const breakdown = getCategoryBreakdown(products, categories)
   const totalValue = sumStockValue(products) || 1
+  const largestCategory = breakdown[0]
+
+  let text = `O estoque está distribuído em ${breakdown.length} categorias.`
+
+  if (largestCategory) {
+    text += ` ${largestCategory.name} concentra o maior valor.`
+  }
 
   return {
-    text: `O estoque está distribuído em ${breakdown.length} categorias. ${
-      breakdown[0] ? `${breakdown[0].name} concentra o maior valor.` : ''
-    }`,
+    text,
     blocks: [
       {
         type: 'chart',
@@ -238,24 +244,28 @@ function categorySummaryResponse({ products, categories }) {
 
 function productLookupResponse({ products, context }) {
   const filters = context?.filters ?? {}
-  const search = (filters.search ?? '').toLowerCase().trim()
+  const search = String(filters.search ?? '').toLowerCase().trim()
 
   const matches = search
-    ? products.filter(
-        (product) =>
-          String(product.nome ?? '').toLowerCase().includes(search) ||
-          String(product.SKU ?? '').toLowerCase().includes(search),
-      )
+    ? products.filter((product) => {
+        const name = String(product.nome ?? '').toLowerCase()
+        const sku = String(product.SKU ?? '').toLowerCase()
+        return name.includes(search) || sku.includes(search)
+      })
     : products.slice(0, MAX_ROWS)
 
   const first = matches[0]
+  const firstStatus = first ? getStockStatusMeta(first) : null
+
+  let text = 'Estes são os produtos cadastrados no backend do SYRION Stock.'
+
+  if (search) {
+    const itemLabel = matches.length === 1 ? 'produto' : 'produtos'
+    text = `Encontrei ${matches.length} ${itemLabel} para "${filters.search}".`
+  }
 
   return {
-    text: search
-      ? `Encontrei ${matches.length} ${
-          matches.length === 1 ? 'produto' : 'produtos'
-        } para "${filters.search}".`
-      : 'Estes são os produtos cadastrados no backend do SYRION Stock.',
+    text,
     blocks: [
       {
         type: 'table',
@@ -286,8 +296,8 @@ function productLookupResponse({ products, context }) {
               EstoqueMin: Number(first.EstoqueMin) || 0,
               PrecoVenda: first.PrecoVenda,
               valor: getStockValue(first),
-              status: getStockStatusMeta(first).label,
-              statusTone: getStockStatusMeta(first).tone,
+              status: firstStatus.label,
+              statusTone: firstStatus.tone,
             }
           : null,
       },
@@ -295,41 +305,41 @@ function productLookupResponse({ products, context }) {
   }
 }
 
-function actionResponse({ intent }) {
-  const configs = {
-    'create-product': {
-      title: 'Confirmar cadastro de produto',
-      description:
-        'Abrir o cadastro de produto com os dados informados. A gravação é feita pelo backend com as permissões do usuário.',
-      action: {
-        type: 'product.create',
-        label: 'Abrir cadastro de produto',
-        route: '/produtos',
-      },
+const ACTION_PLANS = {
+  'create-product': {
+    title: 'Confirmar cadastro de produto',
+    description:
+      'Abrir o cadastro de produto com os dados informados. A gravação é feita pelo backend com as permissões do usuário.',
+    action: {
+      type: 'product.create',
+      label: 'Abrir cadastro de produto',
+      route: '/produtos',
     },
-    'adjust-stock': {
-      title: 'Confirmar ajuste de estoque',
-      description:
-        'Registrar um ajuste de inventário. O backend ainda não possui rota de movimentação; a operação depende desse suporte.',
-      action: {
-        type: 'stock.adjust',
-        label: 'Revisar ajuste',
-        route: '/movimentacoes',
-      },
+  },
+  'adjust-stock': {
+    title: 'Confirmar ajuste de estoque',
+    description:
+      'Registrar um ajuste de inventário. O backend ainda não tem rota de movimentação, então a operação depende desse suporte.',
+    action: {
+      type: 'stock.adjust',
+      label: 'Revisar ajuste',
+      route: '/movimentacoes',
     },
-  }
+  },
+}
 
-  const config = configs[intent] ?? configs['create-product']
+function actionResponse(intent) {
+  const plan = ACTION_PLANS[intent] ?? ACTION_PLANS['create-product']
 
   return {
     text: 'Posso preparar essa operação, mas qualquer alteração de dados precisa da sua confirmação e é executada pelo backend.',
     blocks: [
       {
         type: 'confirmation',
-        title: config.title,
-        description: config.description,
-        confirmLabel: config.action.label,
-        action: config.action,
+        title: plan.title,
+        description: plan.description,
+        confirmLabel: plan.action.label,
+        action: plan.action,
       },
     ],
   }
@@ -338,10 +348,14 @@ function actionResponse({ intent }) {
 function pageAwareFallback({ products, context }) {
   const lowStock = getLowStockProducts(products)
 
+  let text = 'Sou o SYRION Intelligence, o assistente do SYRION Stock. Posso consultar produtos, categorias, movimentações e reposição.'
+
+  if (context?.pageLabel) {
+    text += ` Você está em ${context.pageLabel}.`
+  }
+
   return {
-    text: `Sou o SYRION Intelligence, o assistente do SYRION Stock. Posso consultar produtos, categorias, movimentações e reposição. ${
-      context?.pageLabel ? `Você está em ${context.pageLabel}.` : ''
-    }`,
+    text,
     blocks: [
       {
         type: 'metrics',
@@ -361,43 +375,41 @@ function pageAwareFallback({ products, context }) {
   }
 }
 
-function resolveIntent(message) {
-  const text = message.toLowerCase()
-
-  if (/(reposi|repor|abaixo do m|estoque baixo|falta|acabando|alerta)/.test(text)) {
-    return lowStockResponse
-  }
-  if (/(valor|investido|custo|patrim|total em estoque)/.test(text)) {
-    return inventoryValueResponse
-  }
-  if (/(movimenta|entrada|saída|saida|ajuste|histórico|historico)/.test(text)) {
-    return recentMovementsResponse
-  }
-  if (/(categoria|distribui|segment)/.test(text)) {
-    return categorySummaryResponse
-  }
-  if (/(cadastr|novo produto|adicionar produto)/.test(text)) {
-    return (params) => actionResponse({ ...params, intent: 'create-product' })
-  }
-  if (/(ajustar|corrigir|inventário|inventario)/.test(text)) {
-    return (params) => actionResponse({ ...params, intent: 'adjust-stock' })
-  }
-  if (/(produto|sku|buscar|procurar|item)/.test(text)) {
-    return productLookupResponse
-  }
-
-  return pageAwareFallback
-}
-
 /**
- * Resposta local do assistente. Mantida isolada dos componentes e substituível
- * pela resposta real da API sem alterar a interface. Usa apenas os dados
- * recebidos do backend no snapshot.
+ * Regras de intenção. A primeira que der match define o tipo de resposta.
  */
-export function createMockAssistantResponse({ message, context, snapshot }) {
-  const builder = resolveIntent(message)
+const INTENT_RULES = [
+  {
+    pattern: /(reposi|repor|abaixo do m|estoque baixo|falta|acabando|alerta)/,
+    build: lowStockResponse,
+  },
+  {
+    pattern: /(valor|investido|custo|patrim|total em estoque)/,
+    build: inventoryValueResponse,
+  },
+  {
+    pattern: /(movimenta|entrada|saída|saida|ajuste|histórico|historico)/,
+    build: recentMovementsResponse,
+  },
+  { pattern: /(categoria|distribui|segment)/, build: categorySummaryResponse },
+  {
+    pattern: /(cadastr|novo produto|adicionar produto)/,
+    build: () => actionResponse('create-product'),
+  },
+  {
+    pattern: /(ajustar|corrigir|inventário|inventario)/,
+    build: () => actionResponse('adjust-stock'),
+  },
+  { pattern: /(produto|sku|buscar|procurar|item)/, build: productLookupResponse },
+]
 
-  return builder({
+function buildResponse({ message, context, snapshot }) {
+  const text = message.toLowerCase()
+  const rule = INTENT_RULES.find((candidate) => candidate.pattern.test(text))
+
+  const build = rule ? rule.build : pageAwareFallback
+
+  return build({
     message,
     context,
     products: snapshot?.products ?? [],
@@ -406,46 +418,14 @@ export function createMockAssistantResponse({ message, context, snapshot }) {
   })
 }
 
-const sleep = (ms, signal) =>
-  new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms)
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer)
-        reject(new DOMException('Aborted', 'AbortError'))
-      },
-      { once: true },
-    )
+/**
+ * Devolve a resposta do assistente depois de uma pausa curta, para a interface
+ * mostrar o indicador de digitação.
+ */
+export async function respondToMessage(params) {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 600)
   })
 
-/**
- * Simula o streaming da resposta real, emitindo os mesmos eventos que a API
- * do SYRION Intelligence deverá emitir (`text-delta`, `blocks`, `done`).
- */
-export async function streamMockResponse({ message, context, snapshot, signal, onEvent }) {
-  const response = createMockAssistantResponse({ message, context, snapshot })
-
-  onEvent?.({ type: 'start' })
-  await sleep(320, signal)
-
-  const words = response.text.split(' ')
-  let buffer = ''
-
-  for (const word of words) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    buffer += `${word} `
-    onEvent?.({ type: 'text-delta', value: `${word} ` })
-    await sleep(18, signal)
-  }
-
-  if (response.blocks.length > 0) {
-    await sleep(180, signal)
-    onEvent?.({ type: 'blocks', blocks: response.blocks })
-  }
-
-  const finalMessage = { text: buffer.trim(), blocks: response.blocks }
-  onEvent?.({ type: 'done', message: finalMessage })
-
-  return finalMessage
+  return buildResponse(params)
 }

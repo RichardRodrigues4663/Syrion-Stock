@@ -31,10 +31,25 @@ export const promptSuggestions = [
   },
 ]
 
-export const pageSuggestions = {
+const pageSuggestionIds = {
   '/produtos': ['low-stock', 'inventory-value', 'register-product'],
   '/categorias': ['category-summary', 'inventory-value'],
   '/movimentacoes': ['recent-movements', 'low-stock'],
   '/reposicao': ['low-stock', 'category-summary'],
   '/': ['low-stock', 'inventory-value', 'recent-movements'],
+}
+
+/**
+ * Perguntas sugeridas para a página atual. Se a rota não tiver sugestões
+ * próprias, usa as três primeiras da lista geral.
+ */
+export function getSuggestionsForPath(path) {
+  const ids = pageSuggestionIds[path] ?? []
+  const found = ids
+    .map((id) => promptSuggestions.find((prompt) => prompt.id === id))
+    .filter(Boolean)
+
+  if (found.length > 0) return found
+
+  return promptSuggestions.slice(0, 3)
 }

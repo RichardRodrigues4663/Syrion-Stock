@@ -1,8 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { StockContext } from './stockContext'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/productService'
 import { registerMovement as buildMovement } from '../services/movementService'
 import { getProductCategories } from '../utils/inventory'
+
+const LOAD_ERROR = 'Não foi possível carregar os produtos.'
+
+/**
+ * Busca a lista de produtos e devolve o resultado sem mexer no estado.
+ * Assim a carga inicial e o botão "tentar novamente" usam o mesmo código.
+ */
+async function fetchProducts() {
+  try {
+    const { items } = await listProducts()
+    return { products: items, error: null }
+  } catch (loadError) {
+    return { products: [], error: loadError?.message ?? LOAD_ERROR }
+  }
+}
 
 /**
  * Estado compartilhado entre as páginas.
@@ -11,10 +26,13 @@ import { getProductCategories } from '../utils/inventory'
  * oficiais: `id, nome, SKU, categoria, unidade, localizacao, cstUnit,
  * PrecoVenda, EstoqueAtual, EstoqueMin`.
  *
- * Cada escrita chama a API e substitui o estado pela lista confirmada pelo
- * backend. O backend não tem rotas de categorias nem de movimentações: as
- * categorias são derivadas dos produtos e as movimentações ficam apenas na
- * memória desta sessão, com aviso explícito na interface.
+ * Aqui fica só a primeira página da lista, para Dashboard, barra lateral e
+ * categorias. A paginação da tela de Produtos tem estado próprio
+ * (`usePagedProducts`) e não muda estes números.
+ *
+ * O backend não tem rotas de categorias nem de movimentações: as categorias
+ * são derivadas dos produtos e as movimentações ficam apenas na memória desta
+ * sessão, com aviso explícito na interface.
  */
 export default function StockProvider({ children }) {
   const [products, setProducts] = useState([])
@@ -22,107 +40,73 @@ export default function StockProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const loadProducts = useCallback(async () => {
+  useEffect(() => {
+    let ignoreResult = false
+
+    fetchProducts().then((result) => {
+      if (ignoreResult) return
+      setProducts(result.products)
+      setError(result.error)
+      setLoading(false)
+    })
+
+    return () => {
+      ignoreResult = true
+    }
+  }, [])
+
+  const reloadProducts = useCallback(async () => {
     setLoading(true)
     setError(null)
 
-    try {
-      const list = await listProducts()
-      setProducts(list)
-      return list
-    } catch (loadError) {
-      setProducts([])
-      setError(loadError?.message ?? 'Não foi possível carregar os produtos.')
-      return []
-    } finally {
-      setLoading(false)
-    }
+    const result = await fetchProducts()
+
+    setProducts(result.products)
+    setError(result.error)
+    setLoading(false)
   }, [])
 
-  useEffect(() => {
-    let active = true
+  async function createProductAndReload(input) {
+    await createProduct(input)
+    await reloadProducts()
+  }
 
-    listProducts()
-      .then((list) => {
-        if (!active) return
-        setProducts(list)
-        setError(null)
-      })
-      .catch((loadError) => {
-        if (!active) return
-        setProducts([])
-        setError(loadError?.message ?? 'Não foi possível carregar os produtos.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
+  async function updateProductAndReload(productId, changes) {
+    await updateProduct({ ...changes, id: productId })
+    await reloadProducts()
+  }
 
-    return () => {
-      active = false
-    }
-  }, [])
+  async function deleteProductAndReload(productId) {
+    await deleteProduct(productId)
+    await reloadProducts()
+  }
 
-  const categories = useMemo(() => getProductCategories(products), [products])
+  function registerMovement({ productId, type, quantity, reason }) {
+    const product = products.find((item) => String(item.id) === String(productId))
+    const result = buildMovement({ product, type, quantity, reason })
 
-  const addProduct = useCallback(async (input) => {
-    const { created, products: confirmed } = await createProduct(input)
-    setProducts(confirmed)
-    setError(null)
-    return created
-  }, [])
+    if (!result.ok) return result
 
-  const editProduct = useCallback(async (productId, changes) => {
-    const { updated, products: confirmed } = await updateProduct({ ...changes, id: productId })
-    setProducts(confirmed)
-    setError(null)
-    return updated
-  }, [])
+    setMovements((current) => [result.movement, ...current])
+    return result
+  }
 
-  const removeProduct = useCallback(async (productId) => {
-    const { products: confirmed } = await deleteProduct(productId)
-    setProducts(confirmed)
-    setError(null)
-  }, [])
-
-  const registerMovement = useCallback(
-    ({ productId, type, quantity, reason }) => {
-      const product = products.find((item) => String(item.id) === String(productId))
-      const result = buildMovement({ product, type, quantity, reason })
-
-      if (!result.ok) return result
-
-      setMovements((current) => [result.movement, ...current])
-      return result
-    },
-    [products],
+  return (
+    <StockContext.Provider
+      value={{
+        products,
+        categories: getProductCategories(products),
+        movements,
+        loading,
+        error,
+        reloadProducts,
+        createProduct: createProductAndReload,
+        updateProduct: updateProductAndReload,
+        deleteProduct: deleteProductAndReload,
+        registerMovement,
+      }}
+    >
+      {children}
+    </StockContext.Provider>
   )
-
-  const value = useMemo(
-    () => ({
-      products,
-      categories,
-      movements,
-      loading,
-      error,
-      refresh: loadProducts,
-      addProduct,
-      editProduct,
-      removeProduct,
-      registerMovement,
-    }),
-    [
-      products,
-      categories,
-      movements,
-      loading,
-      error,
-      loadProducts,
-      addProduct,
-      editProduct,
-      removeProduct,
-      registerMovement,
-    ],
-  )
-
-  return <StockContext.Provider value={value}>{children}</StockContext.Provider>
 }

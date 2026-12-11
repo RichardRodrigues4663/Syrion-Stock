@@ -103,8 +103,8 @@ export function getStockLevel(product) {
 
 /**
  * Categorias derivadas do campo textual `categoria` dos produtos.
- * O backend não tem rota de categorias: a lista é sempre calculada a partir
- * dos produtos retornados por `GET /buscarProdutos`.
+ * O backend não tem rota de categorias: a lista sai sempre de
+ * `GET /buscarProdutos`.
  */
 export function getProductCategories(products = []) {
   const names = []
@@ -112,30 +112,26 @@ export function getProductCategories(products = []) {
   products.forEach((product) => {
     const name = String(product?.categoria ?? '').trim()
     if (!name) return
-    const exists = names.some((item) => item.toLowerCase() === name.toLowerCase())
-    if (!exists) names.push(name)
+
+    const alreadyListed = names.some((item) => item.toLowerCase() === name.toLowerCase())
+    if (!alreadyListed) names.push(name)
   })
 
-  return names
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-    .map((name, index) => ({
-      id: name,
-      name,
-      accent: CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length],
-    }))
-}
-
-function isFromCategory(product, category) {
-  return (
-    String(product?.categoria ?? '').trim().toLowerCase() ===
-    String(category?.id ?? '').trim().toLowerCase()
-  )
+  return names.sort((a, b) => a.localeCompare(b, 'pt-BR')).map((name, index) => ({
+    id: name,
+    name,
+    accent: CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length],
+  }))
 }
 
 export function getCategoryBreakdown(products = [], categories = []) {
   return categories
     .map((category) => {
-      const items = products.filter((product) => isFromCategory(product, category))
+      const items = products.filter((product) => {
+        const productCategory = String(product?.categoria ?? '').trim().toLowerCase()
+        return productCategory === category.id.trim().toLowerCase()
+      })
+
       return {
         id: category.id,
         name: category.name,
@@ -155,6 +151,7 @@ function getMonthStart(offset = 0) {
 
 export function getMovementTotals(movements = []) {
   const currentKey = toMonthKey(new Date())
+
   return movements
     .filter((movement) => toMonthKey(movement.createdAt) === currentKey)
     .reduce(
@@ -182,10 +179,10 @@ export function getMovementTrend(movements = [], months = 6) {
     })
   }
 
-  const lookup = new Map(buckets.map((bucket) => [bucket.key, bucket]))
+  const bucketByMonth = new Map(buckets.map((bucket) => [bucket.key, bucket]))
 
   movements.forEach((movement) => {
-    const bucket = lookup.get(toMonthKey(movement.createdAt))
+    const bucket = bucketByMonth.get(toMonthKey(movement.createdAt))
     if (!bucket) return
     if (movement.type === 'entrada') bucket.entries += movement.quantity
     if (movement.type === 'saida') bucket.exits += Math.abs(movement.quantity)

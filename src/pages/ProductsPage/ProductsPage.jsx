@@ -1,18 +1,25 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Badge from '../../components/Ui/Badge/Badge'
 import Button from '../../components/Ui/Button/Button'
 import DataTable from '../../components/Ui/DataTable/DataTable'
 import Icon from '../../components/Ui/Icon/Icon'
+import Pagination from '../../components/Ui/Pagination/Pagination'
 import Panel from '../../components/Ui/Panel/Panel'
 import ProgressBar from '../../components/Ui/ProgressBar/ProgressBar'
 import SearchInput from '../../components/Ui/SearchInput/SearchInput'
 import StateNotice from '../../components/Ui/StateNotice/StateNotice'
 import PageHeader from '../../components/Layout/PageHeader/PageHeader'
 import ProductFormModal from '../../components/Products/ProductFormModal/ProductFormModal'
+import usePagedProducts from '../../hooks/usePagedProducts'
 import useStock from '../../hooks/useStock'
 import useAssistantPageContext from '../../features/assistant/hooks/useAssistantPageContext'
 import { formatCurrency } from '../../utils/formatters'
-import { getStockLevel, getStockStatus, getStockStatusMeta } from '../../utils/inventory'
+import {
+  getProductCategories,
+  getStockLevel,
+  getStockStatus,
+  getStockStatusMeta,
+} from '../../utils/inventory'
 import './ProductsPage.css'
 
 const STATUS_OPTIONS = [
@@ -23,82 +30,73 @@ const STATUS_OPTIONS = [
   { value: 'healthy', label: 'Saudável' },
 ]
 
-const STOCK_TONE = {
-  out: 'danger',
-  critical: 'danger',
-  attention: 'warning',
-  healthy: 'success',
-}
-
 export default function ProductsPage() {
-  const { products, categories, addProduct, editProduct, removeProduct, loading, error, refresh } =
-    useStock()
+  const { createProduct, updateProduct, deleteProduct, reloadProducts } = useStock()
+  const paged = usePagedProducts()
+  const categories = getProductCategories(paged.items)
+  const loading = paged.loading
+  const error = paged.error
+
   const [search, setSearch] = useState('')
-  const [categoria, setCategoria] = useState('all')
+  const [category, setCategory] = useState('all')
   const [status, setStatus] = useState('all')
-  const [modal, setModal] = useState(null)
+  const [formModal, setFormModal] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const [formError, setFormError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
   const [deleteError, setDeleteError] = useState('')
 
-  const filteredProducts = useMemo(() => {
-    const term = search.trim().toLowerCase()
+  const searchTerm = search.trim().toLowerCase()
 
-    return products.filter((product) => {
-      const matchesTerm =
-        !term ||
-        String(product.nome ?? '').toLowerCase().includes(term) ||
-        String(product.SKU ?? '').toLowerCase().includes(term)
-      const matchesCategoria =
-        categoria === 'all' || String(product.categoria ?? '') === categoria
-      const matchesStatus = status === 'all' || getStockStatus(product) === status
+  const visibleProducts = paged.items.filter((product) => {
+    const name = String(product.nome ?? '').toLowerCase()
+    const sku = String(product.SKU ?? '').toLowerCase()
 
-      return matchesTerm && matchesCategoria && matchesStatus
-    })
-  }, [products, search, categoria, status])
+    const matchesSearch = !searchTerm || name.includes(searchTerm) || sku.includes(searchTerm)
+    const matchesCategory = category === 'all' || String(product.categoria ?? '') === category
+    const matchesStatus = status === 'all' || getStockStatus(product) === status
 
-  useAssistantPageContext({
-    module: 'stock',
-    moduleLabel: 'SYRION Stock',
-    page: 'products',
-    pageLabel: 'Produtos',
-    path: '/produtos',
-    recordIds: filteredProducts.map((product) => product.id),
-    filters: { search, categoria, status },
+    return matchesSearch && matchesCategory && matchesStatus
   })
 
-  const openModal = (nextModal) => {
-    setSaveError('')
-    setModal(nextModal)
+  useAssistantPageContext({
+    path: '/produtos',
+    recordIds: visibleProducts.map((product) => product.id),
+    filters: { search, category, status },
+  })
+
+  function openProductModal(nextModal) {
+    setFormError('')
+    setFormModal(nextModal)
   }
 
-  const closeModal = () => {
+  function closeProductModal() {
     if (saving) return
-    setModal(null)
-    setSaveError('')
+    setFormModal(null)
+    setFormError('')
   }
 
-  const handleSave = async (values) => {
+  async function saveProduct(values) {
     setSaving(true)
-    setSaveError('')
+    setFormError('')
 
     try {
-      if (modal?.mode === 'edit') {
-        await editProduct(modal.product.id, values)
+      if (formModal.mode === 'edit') {
+        await updateProduct(formModal.product.id, values)
       } else {
-        await addProduct(values)
+        await createProduct(values)
       }
 
-      setModal(null)
+      await paged.reload()
+      setFormModal(null)
     } catch (saveFailure) {
-      setSaveError(saveFailure?.message ?? 'Não foi possível salvar o produto.')
+      setFormError(saveFailure?.message ?? 'Não foi possível salvar o produto.')
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = async (product) => {
+  async function confirmDeleteProduct(product) {
     const confirmed = window.confirm(`Excluir o produto "${product.nome}" (${product.SKU})?`)
     if (!confirmed) return
 
@@ -106,7 +104,8 @@ export default function ProductsPage() {
     setDeleteError('')
 
     try {
-      await removeProduct(product.id)
+      await deleteProduct(product.id)
+      await paged.reload()
     } catch (deleteFailure) {
       setDeleteError(deleteFailure?.message ?? 'Não foi possível excluir o produto.')
     } finally {
@@ -144,7 +143,7 @@ export default function ProductsPage() {
           </div>
           <ProgressBar
             value={getStockLevel(product)}
-            tone={STOCK_TONE[getStockStatus(product)]}
+            tone={getStockStatusMeta(product).tone}
           />
         </div>
       ),
@@ -181,7 +180,7 @@ export default function ProductsPage() {
           <button
             type="button"
             className="sy-icon-btn"
-            onClick={() => openModal({ mode: 'edit', product })}
+            onClick={() => openProductModal({ mode: 'edit', product })}
             aria-label={`Editar ${product.nome}`}
             title="Editar produto"
           >
@@ -190,7 +189,7 @@ export default function ProductsPage() {
           <button
             type="button"
             className="sy-icon-btn sy-icon-btn--danger"
-            onClick={() => handleDelete(product)}
+            onClick={() => confirmDeleteProduct(product)}
             disabled={deletingId !== null}
             aria-label={`Excluir ${product.nome}`}
             title={deletingId === product.id ? 'Excluindo...' : 'Excluir produto'}
@@ -211,7 +210,7 @@ export default function ProductsPage() {
         actions={
           <Button
             iconLeft={<Icon name="plus" size={16} />}
-            onClick={() => openModal({ mode: 'create' })}
+            onClick={() => openProductModal({ mode: 'create' })}
             disabled={loading}
           >
             Novo produto
@@ -219,7 +218,14 @@ export default function ProductsPage() {
         }
       />
 
-      <StateNotice loading={loading} error={error} onRetry={refresh} />
+      <StateNotice
+        loading={loading}
+        error={error}
+        onRetry={() => {
+          reloadProducts()
+          paged.reload()
+        }}
+      />
 
       {deleteError ? (
         <div className="alert alert-danger d-flex gap-2 small mb-0" role="alert">
@@ -239,14 +245,14 @@ export default function ProductsPage() {
 
           <select
             className="form-select w-auto"
-            value={categoria}
-            onChange={(event) => setCategoria(event.target.value)}
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
             aria-label="Filtrar por categoria"
           >
             <option value="all">Todas as categorias</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
+            {categories.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </select>
@@ -264,28 +270,39 @@ export default function ProductsPage() {
             ))}
           </select>
 
-          <span className="ms-auto small text-secondary text-nowrap">
-            {filteredProducts.length} de {products.length} produtos
-          </span>
         </div>
+
+        <Pagination
+          className="border-bottom"
+          page={paged.page}
+          pageSize={paged.pageSize}
+          hasMore={paged.hasMore}
+          totalPages={paged.totalPages}
+          itemCount={paged.items.length}
+          visibleCount={visibleProducts.length}
+          loading={loading}
+          onPageChange={paged.goToPage}
+          onPageSizeChange={paged.changePageSize}
+        />
 
         <DataTable
           columns={columns}
-          rows={filteredProducts}
+          rows={visibleProducts}
           emptyTitle="Nenhum produto encontrado"
           emptyMessage="Ajuste os filtros ou cadastre um novo produto."
         />
+
       </Panel>
 
-      {modal ? (
+      {formModal ? (
         <ProductFormModal
-          key={modal.product?.id ?? 'new-product'}
-          product={modal.mode === 'edit' ? modal.product : null}
+          key={formModal.product?.id ?? 'new-product'}
+          product={formModal.mode === 'edit' ? formModal.product : null}
           categories={categories}
-          onClose={closeModal}
-          onSubmit={handleSave}
+          onClose={closeProductModal}
+          onSubmit={saveProduct}
           saving={saving}
-          submitError={saveError}
+          submitError={formError}
         />
       ) : null}
     </div>

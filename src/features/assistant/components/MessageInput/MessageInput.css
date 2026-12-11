@@ -37,8 +37,7 @@
   color: var(--sy-text-soft);
 }
 
-.message-input__send,
-.message-input__stop {
+.message-input__send {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,17 +59,6 @@
 .message-input__send:disabled {
   background: var(--sy-border-strong);
   cursor: not-allowed;
-}
-
-.message-input__stop {
-  background: var(--sy-ink);
-}
-
-.message-input__stop span {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: #fff;
 }
 
 .message-input__hint {

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import Icon from '../../../../components/Ui/Icon/Icon'
 import { formatCurrency, formatNumber } from '../../../../utils/formatters'
-import useAssistant from '../../hooks/useAssistant'
 import './ResponseCards.css'
 
 const ALERT_ICONS = {
@@ -167,15 +166,13 @@ function ProductBlock({ block }) {
 }
 
 function ConfirmationBlock({ block }) {
-  const { confirmAction } = useAssistant()
   const navigate = useNavigate()
   const [status, setStatus] = useState('idle')
 
-  const handleConfirm = async () => {
-    setStatus('working')
-    const result = await confirmAction(block.action)
-    setStatus(result?.ok === false ? 'idle' : 'done')
+  const handleConfirm = () => {
+    setStatus('done')
 
+    // Nada é gravado aqui: a tela de destino é quem chama o backend.
     if (block.action?.route) navigate(block.action.route)
   }
 
@@ -193,7 +190,7 @@ function ConfirmationBlock({ block }) {
 
       {status === 'done' ? (
         <p className="response-confirm__result">
-          <Icon name="check" size={14} /> Ação encaminhada com confirmação.
+          <Icon name="check" size={14} /> Confirmado. A gravação é feita pelo backend.
         </p>
       ) : status === 'dismissed' ? (
         <p className="response-confirm__result response-confirm__result--muted">
@@ -205,9 +202,8 @@ function ConfirmationBlock({ block }) {
             type="button"
             className="response-confirm__primary"
             onClick={handleConfirm}
-            disabled={status === 'working'}
           >
-            {status === 'working' ? 'Enviando...' : block.confirmLabel ?? 'Confirmar'}
+            {block.confirmLabel ?? 'Confirmar'}
           </button>
           <button
             type="button"

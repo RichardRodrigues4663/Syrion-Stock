@@ -3,9 +3,9 @@ import useAssistant from '../../hooks/useAssistant'
 import './SuggestedPrompts.css'
 
 export default function SuggestedPrompts() {
-  const { suggestions, sendMessage, isStreaming } = useAssistant()
+  const { suggestions, sendMessage, isTyping } = useAssistant()
 
-  if (!suggestions.length) return null
+  if (suggestions.length === 0) return null
 
   return (
     <div className="suggested-prompts">
@@ -17,7 +17,7 @@ export default function SuggestedPrompts() {
               type="button"
               className="suggested-prompts__item"
               onClick={() => sendMessage(suggestion.label)}
-              disabled={isStreaming}
+              disabled={isTyping}
             >
               <span className="suggested-prompts__icon">
                 <Icon name={suggestion.icon} size={14} />

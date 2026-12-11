@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Button from '../../components/Ui/Button/Button'
 import EmptyState from '../../components/Ui/EmptyState/EmptyState'
 import Icon from '../../components/Ui/Icon/Icon'
@@ -12,30 +12,25 @@ import { getCategoryBreakdown, sumStockValue } from '../../utils/inventory'
 import './CategoriesPage.css'
 
 export default function CategoriesPage() {
-  const { categories, products, loading, error, refresh } = useStock()
+  const { categories, products, loading, error, reloadProducts } = useStock()
   const [search, setSearch] = useState('')
 
-  const breakdown = useMemo(
-    () => getCategoryBreakdown(products, categories),
-    [products, categories],
-  )
+  const breakdown = getCategoryBreakdown(products, categories)
+  const searchTerm = search.trim().toLowerCase()
 
-  const filteredCategories = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    if (!term) return breakdown
+  let visibleCategories = breakdown
 
-    return breakdown.filter((category) => category.name.toLowerCase().includes(term))
-  }, [breakdown, search])
+  if (searchTerm) {
+    visibleCategories = breakdown.filter((category) =>
+      category.name.toLowerCase().includes(searchTerm),
+    )
+  }
 
   const totalValue = sumStockValue(products)
 
   useAssistantPageContext({
-    module: 'stock',
-    moduleLabel: 'SYRION Stock',
-    page: 'categories',
-    pageLabel: 'Categorias',
     path: '/categorias',
-    recordIds: filteredCategories.map((category) => category.id),
+    recordIds: visibleCategories.map((category) => category.id),
     filters: { search },
   })
 
@@ -56,7 +51,7 @@ export default function CategoriesPage() {
         }
       />
 
-      <StateNotice loading={loading} error={error} onRetry={refresh} />
+      <StateNotice loading={loading} error={error} onRetry={reloadProducts} />
 
       <div className="alert alert-info d-flex gap-2 small mb-0" role="note">
         <Icon name="info" size={16} className="flex-shrink-0 mt-1" />
@@ -76,12 +71,12 @@ export default function CategoriesPage() {
           className="categories-page__search"
         />
         <span className="small text-secondary">
-          {filteredCategories.length} de {categories.length} categorias ·{' '}
+          {visibleCategories.length} de {categories.length} categorias ·{' '}
           {formatCurrency(totalValue)} em estoque
         </span>
       </div>
 
-      {filteredCategories.length === 0 ? (
+      {visibleCategories.length === 0 ? (
         <div className="card">
           <EmptyState
             icon="tags"
@@ -91,8 +86,12 @@ export default function CategoriesPage() {
         </div>
       ) : (
         <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-          {filteredCategories.map((category) => {
-            const share = totalValue > 0 ? (category.value / totalValue) * 100 : 0
+          {visibleCategories.map((category) => {
+            let share = 0
+
+            if (totalValue > 0) {
+              share = (category.value / totalValue) * 100
+            }
 
             return (
               <div key={category.id} className="col">

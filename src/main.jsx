@@ -1,3 +1,5 @@
+// Registra os tipos de gráfico usados pelo dashboard e pelo assistente.
+import 'chart.js/auto'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import './styles/tokens.css'
 import './styles/global.css'

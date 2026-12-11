@@ -15,7 +15,7 @@ em cinco telas:
 
 | Rota | Tela | Dados usados |
 | --- | --- | --- |
-| `/` | Dashboard | produtos, categorias derivadas, movimentações da sessão |
+| `/` | Dashboard | `GET /api/dashboard`; sem ela, produtos e movimentações da sessão |
 | `/produtos` | Produtos (CRUD real) | `GET`, `POST`, `PUT`, `DELETE` na API |
 | `/categorias` | Categorias (somente leitura) | campo `categoria` dos produtos |
 | `/movimentacoes` | Movimentações (somente sessão) | lista em memória, sem gravação |
@@ -23,14 +23,22 @@ em cinco telas:
 
 Fluxo de dados:
 
-1. `StockProvider` carrega `GET /api/buscarProdutos` quando a aplicação inicia.
-2. A lista fica em um único estado compartilhado, exposto por `useStock()`.
-3. Cada tela filtra e calcula o que precisa a partir dessa lista (`src/utils/inventory.js`).
-4. Cada escrita (criar, editar, excluir) chama a API e, como o backend não devolve o
-   registro gravado, **confirma o resultado com uma nova consulta** antes de atualizar a
-   tela. Se o registro não aparecer, a operação é tratada como erro.
+1. `StockProvider` carrega a primeira página (`GET /api/paginarProdutos?page=1&limit=50`) quando a aplicação inicia.
+2. A primeira página fica em um estado compartilhado, exposto por `useStock()`, e alimenta
+   Dashboard, barra lateral e categorias.
+3. A tela de Produtos usa `usePagedProducts`, com estado próprio de `page` e `limit`. A
+   paginação é feita no backend, porque carregar todo o catálogo travaria a tela. Trocar de
+   página não muda os números das outras telas.
+4. Cada escrita (criar, editar, excluir) chama a API e recarrega a página atual. Editar e
+   excluir **conferem o resultado na página recarregada** antes de concluir. Se o registro
+   não aparecer, a operação é tratada como erro.
 5. Categorias, totais, valor de estoque, prioridade de reposição e situação de estoque
    são **calculados no navegador** a partir dos dados do backend.
+6. O Dashboard tenta `GET /api/dashboard`, que devolve os totais do catálogo inteiro
+   (`useDashboard`). Se a rota falhar ou vier sem `estoque`, a tela usa a primeira página
+   de produtos, sem mostrar erro. A rota responde `estoque`, `categorias` e `reposicao`.
+   Fluxo do mês, tendência e atividade recente continuam vindo das movimentações da
+   sessão, porque ainda não existe tabela de movimentações.
 
 O estoque definitivo é sempre o valor que o backend devolve em `EstoqueAtual`. Nenhuma
 tela calcula estoque "oficial" por conta própria.
@@ -110,11 +118,13 @@ Rotas existentes:
 
 | Método | Rota | Corpo | Resposta |
 | --- | --- | --- | --- |
-| `GET` | `/api/buscarProdutos` | — | array de produtos |
+| `GET` | `/api/paginarProdutos?page=1&limit=50` | — | `{ produtos, total, page, limit }`; é a rota que a tela usa |
+| `GET` | `/api/dashboard` | — | `{ estoque, categorias, reposicao }` com os totais do catálogo completo; o front já lê com fallback |
+| `GET` | `/api/buscarProdutos` | — | todos os produtos, sem paginação |
 | `POST` | `/api/criarProduto` | produto completo (sem `id`) | `201` com texto de confirmação |
 | `PUT` | `/api/atualizarProduto` | produto completo + `id` | `200 { mensagem }` |
 | `DELETE` | `/api/excluirProduto` | `{ id }` | `200` com texto; `404` se não existir |
-| `POST` | `/api/produtos/importar` | array de produtos | `201 { mensagem, quantidade }` |
+| `POST` | `/api/produtos/importar` | array de produtos | `201 { mensagem, quantidade }` — existe no backend, o front-end ainda não usa |
 
 Detalhes importantes:
 
@@ -135,6 +145,8 @@ Detalhes importantes:
   editar e **excluir** (com confirmação e com o id enviado no corpo do `DELETE`).
 - **Dashboard**: valor em estoque, total de unidades, produtos ativos, itens abaixo do
   mínimo, gráficos de fluxo e de valor por categoria, tabela de reposição prioritária.
+  Usa os totais de `GET /api/dashboard` quando a rota responde. O gráfico de fluxo e a
+  atividade recente usam as movimentações da sessão, que ainda não ficam no banco.
 - **Categorias**: cards com quantidade de produtos, unidades, valor e participação no
   estoque, gerados a partir do campo `categoria`.
 - **Reposição**: seleção de itens abaixo do mínimo, sugestão de compra e protocolo de
@@ -152,17 +164,18 @@ Estes controles aparecem na interface, mas ficam `disabled`, com aviso curto na 
 
 ### Somente sessão (não grava no banco)
 
-- **Movimentações**: `registerMovement` valida a operação (produto, quantidade, estoque
-  suficiente) e devolve o saldo de referência, mas **não altera** `EstoqueAtual`. O
-  histórico existe só na memória da aba. A tela mostra um aviso sobre isso.
+- **Movimentações**: `registerMovement` em `src/services/movementService.js` valida a
+  operação (produto, quantidade, estoque suficiente) e devolve o registro da movimentação,
+  mas **não altera** `EstoqueAtual`. O histórico existe só na memória da aba. A tela mostra
+  um aviso sobre isso.
 
 ### Simulado no navegador
 
-- **Assistente**: `USE_DEMO_RESPONSES = true` em
-  `src/features/assistant/services/assistantApi.js`. As respostas são geradas localmente a
-  partir do inventário, com streaming simulado. A camada já prevê os endpoints reais de
-  conversa e de ações (`/intelligence/messages`, `/intelligence/actions`), que ainda não
-  existem no backend.
+- **Assistente**: o backend não tem rota de assistente, então `respondToMessage` em
+  `src/features/assistant/services/mockAssistant.js` monta a resposta no navegador com os
+  dados que já vieram da API. Não há streaming nem requisição de IA. A conversa é única e o
+  botão de nova conversa apenas limpa as mensagens. Quando a rota existir, basta trocar
+  essa função por uma chamada HTTP: os componentes não mudam.
 
 ---
 
@@ -175,7 +188,7 @@ src/
 ├── context/
 │   ├── StockProvider.jsx     # fonte única de estado: produtos, categorias, movimentações
 │   ├── stockContext.js       # contexto exportado
-│   └── AssistantHost.jsx     # host do assistente
+│   └── AssistantHost.jsx     # passa a cópia dos dados para o assistente
 ├── services/
 │   ├── apiClient.js          # base URL, JSON, leitura de erro do backend
 │   ├── productService.js     # contrato de produtos (listar, criar, editar, excluir)
@@ -190,6 +203,9 @@ src/
 │   ├── Dashboard/            # gráficos, tabelas e listas do painel
 │   └── Replenishment/        # resumo do pedido
 ├── features/assistant/       # SYRION Intelligence (chat, cards, respostas locais)
+│   ├── context/AssistantContext.jsx  # painel aberto, mensagens e página atual
+│   ├── services/mockAssistant.js     # respostas montadas no navegador
+│   └── components/                   # dock, painel, bolhas, cards, sugestões
 ├── utils/                    # formatação e cálculos de estoque
 └── styles/                   # tokens e estilos globais
 ```
@@ -203,6 +219,16 @@ Regras de arquitetura seguidas no projeto:
   avisa e o controle fica desativado.
 - O layout usa Bootstrap 5 e classes próprias com prefixo `sy-`, mantendo o design e a
   responsividade.
+
+Padrões de código do projeto:
+
+- Identificadores em inglês curto (`createProduct`, `getStockStatus`); textos da interface
+  em português.
+- `useState` para estado local e `useEffect` só para carga de dados e eventos do navegador.
+  Sem `useMemo` nas páginas: as listas têm 100 itens e o cálculo é barato.
+- Sem bibliotecas além de React, React Router, Bootstrap e Chart.js.
+- Uma função por responsabilidade: a página filtra, o service chama a API, o provider
+  guarda o resultado.
 
 ---
 
